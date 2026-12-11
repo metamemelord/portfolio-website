@@ -285,10 +285,44 @@ func GetSubdomainRedirection(hostname, requestURI string) (statusCode int, url s
 	segments := strings.Split(hostname, ".")
 	if redirectionWebsite, ok := subdomainRedirection[segments[0]]; ok {
 		statusCode = http.StatusPermanentRedirect
-		url = fmt.Sprintf("%s/%s", redirectionWebsite, strings.TrimLeft(requestURI, "/"))
+		url = joinSubdomainRequestURI(redirectionWebsite, requestURI)
 	} else {
 		statusCode = http.StatusTemporaryRedirect
 		url = "https://gaurav.dev/404"
 	}
 	return
+}
+
+func joinSubdomainRequestURI(redirectionWebsite, requestURI string) string {
+	target, err := url.Parse(redirectionWebsite)
+	if err != nil {
+		return redirectionWebsite
+	}
+
+	if requestURI == "" || requestURI == "/" {
+		return target.String()
+	}
+
+	requestTarget, err := url.ParseRequestURI(requestURI)
+	if err != nil {
+		requestTarget, err = url.ParseRequestURI("/" + strings.TrimLeft(requestURI, "/"))
+		if err != nil {
+			return redirectionWebsite
+		}
+	}
+
+	requestPath := strings.TrimLeft(requestTarget.Path, "/")
+	if requestPath != "" {
+		target.Path = strings.TrimRight(target.Path, "/") + "/" + requestPath
+		target.RawPath = ""
+	}
+
+	if requestTarget.RawQuery != "" {
+		if target.RawQuery != "" {
+			target.RawQuery += "&"
+		}
+		target.RawQuery += requestTarget.RawQuery
+	}
+
+	return target.String()
 }
