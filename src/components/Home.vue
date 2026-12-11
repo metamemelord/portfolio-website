@@ -24,6 +24,7 @@ export default {
 
 <style>
 main {
+  --home-compact-gap: 0.625rem;
   margin-top: 7rem;
   margin-bottom: 4.6rem;
   max-width: 72rem;

@@ -14,7 +14,6 @@
     </div>
     <div class="linkedin__content">
       <linkedin-timeline/>
-      <linkedin-interests/>
       <linkedin-languages/>
     </div>
   </div>
@@ -23,13 +22,11 @@
 <script>
 import linkedinTimeline from "./Linkedin/Timeline.vue";
 import linkedinLanguages from "./Linkedin/Languages.vue";
-import linkedinInterests from "./Linkedin/Interests.vue";
 
 export default {
   components: {
     linkedinTimeline,
-    linkedinLanguages,
-    linkedinInterests
+    linkedinLanguages
   },
   created() {
     var dt = true,
@@ -90,10 +87,13 @@ export default {
 }
 
 .linkedin__content {
+  --linkedin-section-gap: clamp(1.25rem, 2.5vw, 1.625rem);
   width: 100%;
   padding: 1rem;
+  padding-block-start: var(--home-compact-gap);
   display: flex;
   flex-wrap: wrap;
+  row-gap: var(--linkedin-section-gap);
   justify-content: space-between;
 }
 

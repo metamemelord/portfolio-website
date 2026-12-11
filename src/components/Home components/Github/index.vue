@@ -117,6 +117,7 @@ export default {
 .github__cards {
   width: 100%;
   padding: 1rem;
+  padding-block-start: var(--home-compact-gap);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -126,6 +127,10 @@ export default {
 .github__cards h1 {
   display: block;
   width: 100%;
+}
+
+.github__cards #repos {
+  margin-block-start: 0;
 }
 
 .github__cards-loading-wrapper {
