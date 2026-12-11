@@ -11,7 +11,7 @@ type Experience struct {
 	ToDate           string             `bson:"to_date" json:"to_date" binding:"required"`
 }
 
-type Occupation struct {
+type ProfileOccupation struct {
 	Title   string `json:"title" bson:"title"`
 	Company string `json:"company" bson:"company"`
 	Since   string `json:"since" bson:"since"`

@@ -5,7 +5,7 @@
       <font color="red">❤</font> using <b>Go</b> and <b>Vue.js</b>
     </span>
     <span class="page-footer__item page-footer__text-seperator">|</span>
-    <span class="page-footer__item page-footer__text-copyright">© {{year}} <b>Gaurav Saini</b></span>
+    <span class="page-footer__item page-footer__text-copyright">© {{year}} <b>{{profileName}}</b></span>
   </footer>
 </template>
 
@@ -14,6 +14,10 @@ export default {
   computed: {
     year() {
       return new Date().getFullYear();
+    },
+    profileName() {
+      const profile = this.$store.state.profile;
+      return (profile && profile.name) || "Gaurav Saini";
     }
   }
 };

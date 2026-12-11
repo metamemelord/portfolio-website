@@ -50,7 +50,7 @@ definitions:
     - title
     - to_date
     type: object
-  model.Occupation:
+  model.ProfileOccupation:
     properties:
       company:
         type: string
@@ -104,8 +104,6 @@ definitions:
         type: integer
       src:
         type: string
-      type:
-        type: string
       url:
         type: string
     type: object
@@ -143,19 +141,21 @@ definitions:
       name:
         type: string
       occupation:
-        $ref: '#/definitions/model.Occupation'
+        $ref: '#/definitions/model.ProfileOccupation'
       phone_number:
+        type: string
+      tagline:
         type: string
     type: object
 info:
   contact:
     email: hello@gaurav.dev
-    url: http://gaurav.dev
+    url: https://gaurav.dev
   description: Gaurav Saini's portfolio website API server
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0.html
-  termsOfService: http://gaurav.dev/
+  termsOfService: https://gaurav.dev/
   title: Gaurav Saini Portfolio API
   version: "1.0"
 paths:

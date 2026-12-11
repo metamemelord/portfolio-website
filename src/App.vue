@@ -29,9 +29,26 @@ export default {
   computed: {
     contactMeDialog() {
       return this.$store.state.contactMeDialog;
+    },
+    profile() {
+      return this.$store.state.profile;
+    }
+  },
+  watch: {
+    profile(profile) {
+      if (!profile || !profile.name) return;
+
+      document.title = `${profile.name} | Metamemelord`;
+      const description = document.querySelector('meta[name="description"]');
+      if (description) {
+        const tagline = profile.tagline || (profile.dynamic_content && profile.dynamic_content.tagline);
+        description.content = `${profile.name}: ${tagline || "Developer, explorer, dreamer!"}`;
+      }
     }
   },
   created() {
+    this.$store.dispatch("loadProfile");
+
     const day = this.$store.state.day,
       evening = this.$store.state.evening,
       night = this.$store.state.night;

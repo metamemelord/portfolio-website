@@ -9,9 +9,9 @@ const docTemplate = `{
     "info": {
         "description": "{{escape .Description}}",
         "title": "{{.Title}}",
-        "termsOfService": "http://gaurav.dev/",
+        "termsOfService": "https://gaurav.dev/",
         "contact": {
-            "url": "http://gaurav.dev",
+            "url": "https://gaurav.dev",
             "email": "hello@gaurav.dev"
         },
         "license": {
@@ -1175,7 +1175,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.Occupation": {
+        "model.ProfileOccupation": {
             "type": "object",
             "properties": {
                 "company": {
@@ -1256,9 +1256,6 @@ const docTemplate = `{
                 "src": {
                     "type": "string"
                 },
-                "type": {
-                    "type": "string"
-                },
                 "url": {
                     "type": "string"
                 }
@@ -1314,9 +1311,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "occupation": {
-                    "$ref": "#/definitions/model.Occupation"
+                    "$ref": "#/definitions/model.ProfileOccupation"
                 },
                 "phone_number": {
+                    "type": "string"
+                },
+                "tagline": {
                     "type": "string"
                 }
             }

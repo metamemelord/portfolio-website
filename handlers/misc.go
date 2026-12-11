@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/bson"
@@ -18,7 +17,7 @@ import (
 )
 
 var emailClient communication.EmailClient
-var userProfile = &model.UserProfile{}
+var userProfile *model.UserProfile
 var userProfileRWMutex = sync.RWMutex{}
 
 func init() {
@@ -27,29 +26,30 @@ func init() {
 }
 
 func RefreshProfileData() {
-	time.Sleep(2 * time.Second)
 	userProfileRWMutex.Lock()
 	defer userProfileRWMutex.Unlock()
-	res := profileCollection.FindOne(context.Background(), bson.M{})
-	if res.Err() != nil {
-		log.Println("[ERROR] Failed to read profile data from mongo", res.Err())
+	loadProfile(context.Background())
+}
+
+// loadProfile replaces the cached profile while the caller holds the write lock.
+func loadProfile(ctx context.Context) {
+	profile := &model.UserProfile{}
+	if err := profileCollection.FindOne(ctx, bson.M{}).Decode(profile); err != nil {
+		log.Println("[ERROR] Could not load profile data", err)
 		return
 	}
-	err := res.Decode(userProfile)
-	if err != nil {
-		log.Println("[ERROR] Could not load profile data", err)
-	}
 	opts := options.FindOne().SetSort(bson.D{{Key: "_id", Value: -1}})
-	res = experiencesCollection.FindOne(context.Background(), bson.M{}, opts)
-	var experience = &model.Experience{}
-	if err = res.Decode(experience); err != nil {
-		log.Println("[ERROR] Could not load profile data", err)
+	var experience model.Experience
+	if err := experiencesCollection.FindOne(ctx, bson.M{}, opts).Decode(&experience); err != nil {
+		log.Println("[ERROR] Could not load profile occupation", err)
+	} else {
+		profile.Occupation = model.ProfileOccupation{
+			Title:   experience.Title,
+			Company: experience.Company,
+			Since:   experience.FromDate,
+		}
 	}
-	userProfile.Occupation = model.Occupation{
-		Title:   experience.Title,
-		Company: experience.Company,
-		Since:   experience.FromDate,
-	}
+	userProfile = profile
 }
 
 // getProfile retrieves user profile information
@@ -62,8 +62,20 @@ func RefreshProfileData() {
 // @Router /profile [get]
 func getProfile(c *gin.Context) {
 	userProfileRWMutex.RLock()
-	defer userProfileRWMutex.RUnlock()
-	respond(c, http.StatusOK, userProfile, nil)
+	profile := userProfile
+	userProfileRWMutex.RUnlock()
+	if profile == nil {
+		userProfileRWMutex.Lock()
+		if userProfile == nil {
+			loadProfile(c.Request.Context())
+		}
+		profile = userProfile
+		userProfileRWMutex.Unlock()
+	}
+	if profile == nil {
+		profile = &model.UserProfile{}
+	}
+	respond(c, http.StatusOK, profile, nil)
 }
 
 // sendEmail sends an email through the contact form

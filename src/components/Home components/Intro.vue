@@ -1,48 +1,39 @@
 <template>
   <div class="main__intro">
     <div class="main__intro-image-container">
-      <img class="main__intro-image" src="../../assets/Portrait.webp" alt="Gaurav Saini">
+      <img class="main__intro-image" :src="portraitUrl" :alt="profileName">
     </div>
     <div class="main__intro-content">
       <div class="main__typing" style="margin:0.5rem auto 0 auto">
-        <vue-typed-js 
-          :typeSpeed="125"
-          :backSpeed="25"
-          :cursorChar="'__'"
-          :loop="true"
-          :strings="['Gaurav', 'Developer', 'Traveller', 'Dreamer', 'Photographer', 'Foodie', 'Geek']"
-        >
-          <h1 class="typing"></h1>
-        </vue-typed-js>
+        <div class="typed-element">
+          <h1 ref="typedHeading" class="typing" :aria-label="profileName"></h1>
+        </div>
       </div>
       <div>
-        <p>I learn things by doing.</p>
-        <div class="main__intro-information">
-          <span>
-            <a href="tel:+15872228270">
+        <p>{{tagline}}</p>
+        <div v-if="phoneNumber || location" class="main__intro-information">
+          <span v-if="phoneNumber">
+            <a :href="'tel:' + phoneNumber">
               <i class="fa fa-phone"></i>
-              <span>(587) 222-8270</span>
+              <span>{{phoneDisplay}}</span>
             </a>
           </span>
-          <span>
+          <span v-if="location">
             <i class="fa fa-location-arrow"></i>
-            <span>Calgary, Canada</span>
+            <span>{{location}}</span>
           </span>
         </div>
-        <div class="main__intro-information">
-          <span>
-            <a href="https://instagram.gaurav.dev" target="_blank" class="icon-ig">
-              <i class="fa-brands fa-instagram"></i>
-            </a>
-          </span>
-          <span>
-            <a href="https://linkedin.gaurav.dev" target="_blank" class="icon-in">
-              <i class="fa-brands fa-linkedin"></i>
-            </a>
-          </span>
-          <span>
-            <a href="https://api.whatsapp.com/send?phone=919999497257" class="icon-wa" target="_blank">
-              <i class="fa-brands fa-whatsapp"></i>
+        <div v-if="socials.length" class="main__intro-information main__intro-socials">
+          <span v-for="social in socials" :key="social.id || social.url">
+            <a
+              :href="social.url"
+              :aria-label="social.name || social.handle || social.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img v-if="social.media_type === 'img' && social.src" :src="social.src" alt="">
+              <i v-else-if="social.css_class" :class="social.css_class" aria-hidden="true"></i>
+              <span v-else>{{ social.name || social.handle || social.url }}</span>
             </a>
           </span>
         </div>
@@ -50,6 +41,83 @@
     </div>
   </div>
 </template>
+
+<script>
+import Typed from "typed.js";
+import portrait from "../../assets/Portrait.webp";
+
+export default {
+  data() {
+    return { socials: [] };
+  },
+  watch: {
+    typedKeywords() {
+      this.startTyping();
+    }
+  },
+  computed: {
+    profile() {
+      return this.$store.state.profile || {};
+    },
+    dynamicContent() {
+      return this.profile.dynamic_content || {};
+    },
+    profileName() {
+      return this.profile.name || "Gaurav Saini";
+    },
+    location() {
+      return this.profile.location;
+    },
+    phoneNumber() {
+      return this.profile.phone_number;
+    },
+    phoneDisplay() {
+      return this.dynamicContent.phone_display || this.phoneNumber;
+    },
+    tagline() {
+      return this.profile.tagline || this.dynamicContent.tagline || "I learn things by doing.";
+    },
+    typedKeywords() {
+      const keywords = this.dynamicContent["vue-typed-keywords"];
+      const words = Array.isArray(keywords)
+        ? keywords.filter(word => typeof word === "string" && word.trim())
+        : [];
+      return words.length ? words : [this.profileName];
+    },
+    portraitUrl() {
+      return this.dynamicContent.portrait_url || portrait;
+    }
+  },
+  created() {
+    this.$http.get("/api/socials").then(({ body }) => {
+      if (Array.isArray(body)) {
+        this.socials = body.filter(social => social && typeof social.url === "string" &&
+          /^(https?:\/\/|mailto:|tel:|\/)/i.test(social.url));
+      }
+    }, () => {});
+  },
+  mounted() {
+    this.startTyping();
+  },
+  beforeDestroy() {
+    if (this.typing) this.typing.destroy();
+  },
+  methods: {
+    startTyping() {
+      if (!this.$store.state.profile) return;
+      if (this.typing) this.typing.destroy();
+      this.typing = new Typed(this.$refs.typedHeading, {
+        strings: this.typedKeywords,
+        typeSpeed: 125,
+        backSpeed: 25,
+        cursorChar: "__",
+        loop: this.typedKeywords.length > 1,
+        contentType: null
+      });
+    }
+  }
+};
+</script>
 
 <style>
 .main__intro {
@@ -94,6 +162,11 @@
   font-size: 3rem !important;
 }
 
+.main__typing .typed-element {
+  display: flex;
+  align-items: center;
+}
+
 .main__intro-content > div > p {
   margin-top: 0;
 }
@@ -120,18 +193,28 @@
   transition: 0.3s;
 }
 
-.main__intro-information .icon-ig i:hover,
-.main__intro-information .icon-ig i:focus {
+.main__intro-socials {
+  flex-wrap: wrap;
+}
+
+.main__intro-socials img {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.main__intro-socials a:hover .fa-instagram,
+.main__intro-socials a:focus .fa-instagram {
   color: #833AB4;
 }
 
-.main__intro-information .icon-in i:hover,
-.main__intro-information .icon-in i:focus {
+.main__intro-socials a:hover .fa-linkedin,
+.main__intro-socials a:focus .fa-linkedin {
   color: #0A66C2;
 }
 
-.main__intro-information .icon-wa i:hover,
-.main__intro-information .icon-wa i:focus {
+.main__intro-socials a:hover .fa-whatsapp,
+.main__intro-socials a:focus .fa-whatsapp {
   color: #28D146;
 }
 

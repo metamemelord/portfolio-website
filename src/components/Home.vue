@@ -1,8 +1,8 @@
 <template>
   <main>
     <intro-component/>
-    <technologies-component/>
     <linkedin-component/>
+    <technologies-component/>
     <github-component/>
   </main>
 </template>

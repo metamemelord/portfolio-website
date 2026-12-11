@@ -13,11 +13,9 @@ RUN upx -9 -k portfolio
  
 FROM docker.io/library/node:24-alpine AS ui-builder
 ENV NODE_OPTIONS="--openssl-legacy-provider"
-RUN npm install --location=global npm
 WORKDIR /build
 COPY . .
-RUN npx browserslist@latest --update-db
-RUN npm install
+RUN npm ci
 RUN npm run build
  
 FROM docker.io/library/alpine AS pre-prod

@@ -3,9 +3,9 @@
     "info": {
         "description": "Gaurav Saini's portfolio website API server",
         "title": "Gaurav Saini Portfolio API",
-        "termsOfService": "http://gaurav.dev/",
+        "termsOfService": "https://gaurav.dev/",
         "contact": {
-            "url": "http://gaurav.dev",
+            "url": "https://gaurav.dev",
             "email": "hello@gaurav.dev"
         },
         "license": {
@@ -1168,7 +1168,7 @@
                 }
             }
         },
-        "model.Occupation": {
+        "model.ProfileOccupation": {
             "type": "object",
             "properties": {
                 "company": {
@@ -1249,9 +1249,6 @@
                 "src": {
                     "type": "string"
                 },
-                "type": {
-                    "type": "string"
-                },
                 "url": {
                     "type": "string"
                 }
@@ -1307,9 +1304,12 @@
                     "type": "string"
                 },
                 "occupation": {
-                    "$ref": "#/definitions/model.Occupation"
+                    "$ref": "#/definitions/model.ProfileOccupation"
                 },
                 "phone_number": {
+                    "type": "string"
+                },
+                "tagline": {
                     "type": "string"
                 }
             }
