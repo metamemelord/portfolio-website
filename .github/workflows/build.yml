@@ -7,9 +7,9 @@ env:
 
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
 jobs:
   metadata:
     runs-on: ubuntu-latest
@@ -82,39 +82,50 @@ jobs:
     steps:
       - name: Deploy the image
         uses: appleboy/ssh-action@master
+        env:
+          PORTFOLIO_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.metadata.outputs.version }}-arm64
+          EXTERNAL_PORT: ${{ secrets.CONTAINER_EXTERNAL_PORT }}
+          PORT: ${{ secrets.CONTAINER_INTERNAL_PORT }}
+          GIN_MODE: ${{ secrets.CONTAINER_GIN_MODE }}
+          KEEP_ALIVE_CRON: ${{ secrets.CONTAINER_KEEP_ALIVE_CRON }}
+          KEEP_ALIVE_BASE_URL: ${{ secrets.CONTAINER_KEEP_ALIVE_BASE_URL }}
+          APP_AUTH: ${{ secrets.CONTAINER_APP_AUTH }}
+          MONGO_URI: ${{ secrets.CONTAINER_MONGO_URI }}
+          AXIOM_LOG_INGEST_TOKEN: ${{ secrets.CONTAINER_AXIOM_LOG_INGEST_TOKEN }}
+          AXIOM_LOG_INGEST_LOGSPACE: ${{ secrets.CONTAINER_AXIOM_LOG_INGEST_LOGSPACE || vars.CONTAINER_AXIOM_LOG_INGEST_LOGSPACE }}
+          AXIOM_LOG_INGEST_URL: ${{ secrets.CONTAINER_AXIOM_LOG_INGEST_URL || vars.CONTAINER_AXIOM_LOG_INGEST_URL }}
+          MS_CLIENT_ID: ${{ secrets.CONTAINER_MS_CLIENT_ID }}
+          MS_EMAIL_KEY: ${{ secrets.CONTAINER_MS_EMAIL_KEY }}
+          MS_GRAPH_SELF_USER_ID: ${{ secrets.CONTAINER_MS_GRAPH_SELF_USER_ID }}
+          MS_SECRET_ID: ${{ secrets.CONTAINER_MS_SECRET_ID }}
+          MS_TENANT_ID: ${{ secrets.CONTAINER_MS_TENANT_ID }}
+          SELF_EMAIL: ${{ secrets.CONTAINER_SELF_EMAIL }}
+          TLS_ENABLED: ${{ secrets.CONTAINER_TLS_ENABLED }}
+          TLS_CERT_PATH: ${{ secrets.CONTAINER_INTERNAL_TLS_CERTS_DIR }}/cert.pem
+          TLS_KEY_PATH: ${{ secrets.CONTAINER_INTERNAL_TLS_CERTS_DIR }}/key.pem
+          TLS_CERT_VOLUME: ${{ secrets.CONTAINER_EXTERNAL_TLS_CERTS_DIR }}:${{ secrets.CONTAINER_INTERNAL_TLS_CERTS_DIR }}:Z
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           passphrase: ${{ secrets.SSH_PASSPHRASE }}
-          # Sometimes you gotta bear the burden of working with rootful containers (:
+          envs: PORTFOLIO_IMAGE,EXTERNAL_PORT,PORT,GIN_MODE,KEEP_ALIVE_CRON,KEEP_ALIVE_BASE_URL,APP_AUTH,MONGO_URI,AXIOM_LOG_INGEST_TOKEN,AXIOM_LOG_INGEST_LOGSPACE,AXIOM_LOG_INGEST_URL,MS_CLIENT_ID,MS_EMAIL_KEY,MS_GRAPH_SELF_USER_ID,MS_SECRET_ID,MS_TENANT_ID,SELF_EMAIL,TLS_ENABLED,TLS_CERT_PATH,TLS_KEY_PATH,TLS_CERT_VOLUME
           script: |
+            set -e
+            podman pull "$PORTFOLIO_IMAGE"
+            set --
+            if [ "$TLS_ENABLED" = true ] || [ "$TLS_ENABLED" = 1 ]; then
+              set -- --volume "$TLS_CERT_VOLUME"
+            fi
+            systemctl --user stop portfolio.service
             set +o history
-            portfolio_image='${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.metadata.outputs.version }}'
-            sudo podman pull "$portfolio_image"
-            sudo service portfolio stop
-            sudo podman rm ${{ secrets.CONTAINER_NAME }}
-            sudo podman create -p ${{ secrets.CONTAINER_EXTERNAL_PORT }}:${{ secrets.CONTAINER_INTERNAL_PORT }} \
-              -e GIN_MODE="${{ secrets.CONTAINER_GIN_MODE }}" \
-              -e KEEP_ALIVE_CRON="${{ secrets.CONTAINER_KEEP_ALIVE_CRON }}" \
-              -e KEEP_ALIVE_BASE_URL="${{ secrets.CONTAINER_KEEP_ALIVE_BASE_URL }}" \
-              -e APP_AUTH="${{ secrets.CONTAINER_APP_AUTH }}" \
-              -e MONGO_URI="${{ secrets.CONTAINER_MONGO_URI }}" \
-              -e AXIOM_LOG_INGEST_TOKEN="${{ secrets.CONTAINER_AXIOM_LOG_INGEST_TOKEN }}" \
-              -e AXIOM_LOG_INGEST_LOGSPACE="${{ vars.CONTAINER_AXIOM_LOG_INGEST_LOGSPACE }}" \
-              -e AXIOM_LOG_INGEST_URL="${{ vars.CONTAINER_AXIOM_LOG_INGEST_URL }}" \
-              -e MS_CLIENT_ID="${{ secrets.CONTAINER_MS_CLIENT_ID }}" \
-              -e MS_EMAIL_KEY="${{ secrets.CONTAINER_MS_EMAIL_KEY }}" \
-              -e MS_GRAPH_SELF_USER_ID="${{ secrets.CONTAINER_MS_GRAPH_SELF_USER_ID }}" \
-              -e MS_SECRET_ID="${{ secrets.CONTAINER_MS_SECRET_ID }}" \
-              -e MS_TENANT_ID="${{ secrets.CONTAINER_MS_TENANT_ID }}" \
-              -e SELF_EMAIL="${{ secrets.CONTAINER_SELF_EMAIL }}" \
-              -e PORT="${{ secrets.CONTAINER_INTERNAL_PORT }}" \
-              -e TLS_ENABLED="${{ secrets.CONTAINER_TLS_ENABLED }}" \
-              -e TLS_CERT_PATH="${{ secrets.CONTAINER_INTERNAL_TLS_CERTS_DIR }}/cert.pem" \
-              -e TLS_KEY_PATH="${{ secrets.CONTAINER_INTERNAL_TLS_CERTS_DIR }}/key.pem" \
-              -v ${{ secrets.CONTAINER_EXTERNAL_TLS_CERTS_DIR }}:${{ secrets.CONTAINER_INTERNAL_TLS_CERTS_DIR }}/:Z \
-              --name "${{ secrets.CONTAINER_NAME }}" \
-              "$portfolio_image"
-            sudo service portfolio start
+            podman create --replace --name portfolio \
+              --publish "$EXTERNAL_PORT:$PORT" "$@" \
+              -e PORT -e GIN_MODE -e KEEP_ALIVE_CRON -e KEEP_ALIVE_BASE_URL \
+              -e APP_AUTH -e MONGO_URI \
+              -e AXIOM_LOG_INGEST_TOKEN -e AXIOM_LOG_INGEST_LOGSPACE -e AXIOM_LOG_INGEST_URL \
+              -e MS_CLIENT_ID -e MS_EMAIL_KEY -e MS_GRAPH_SELF_USER_ID -e MS_SECRET_ID \
+              -e MS_TENANT_ID -e SELF_EMAIL -e TLS_ENABLED -e TLS_CERT_PATH -e TLS_KEY_PATH \
+              "$PORTFOLIO_IMAGE"
             set -o history
+            systemctl --user start portfolio.service
