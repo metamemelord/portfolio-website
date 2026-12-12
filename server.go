@@ -13,17 +13,23 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"flag"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/metamemelord/portfolio-website/handlers"
+	"github.com/metamemelord/portfolio-website/pkg/logging"
 	"github.com/metamemelord/portfolio-website/pkg/worker"
 )
 
@@ -44,7 +50,7 @@ func init() {
 
 	dir, err := os.Getwd()
 	if err != nil {
-		log.Fatalln("Don't have permission to read FS")
+		logging.Fatalln("Don't have permission to read FS")
 	}
 	_, err = os.Stat(path.Join(dir, "dist", "index.html"))
 
@@ -59,32 +65,32 @@ func init() {
 		log.Println("Performing cleanup for rebuilding..")
 		err = os.RemoveAll(path.Join(dir, "node_modules"))
 		if err != nil {
-			log.Fatalln("Could not delete node_modules")
+			logging.Fatalln("Could not delete node_modules")
 		}
 		err = os.RemoveAll(path.Join(dir, "dist"))
 		if err != nil {
-			log.Fatalln("Could not delete dist")
+			logging.Fatalln("Could not delete dist")
 		}
 		log.Print("Done!\n")
 	}
 
 	out, err := exec.Command("node", "-v").Output()
 	if err != nil {
-		log.Fatalln("Node not installed")
+		logging.Fatalln("Node not installed")
 	}
 
 	log.Println("Node.js", string(out))
 	if rebuildAll {
 		log.Println("Attempting to build project dependencies..")
 		if err = exec.Command("npm", "install").Run(); err != nil {
-			log.Fatalln("Could not build dependencies!")
+			logging.Fatalln("Could not build dependencies!")
 		}
 		log.Println("Done!")
 	}
 	if rebuild || rebuildAll {
 		log.Println("Building project...")
 		if err = exec.Command("npm", "run", "build").Run(); err != nil {
-			log.Fatalln("Could not build project!")
+			logging.Fatalln("Could not build project!")
 		}
 		log.Println("Done!")
 	}
@@ -92,14 +98,22 @@ func init() {
 
 func init() {
 	if os.Getenv("APP_AUTH") == "" {
-		log.Fatalln("APP_AUTH not provided")
+		logging.Fatalln("APP_AUTH not provided")
 	}
 }
 
 func main() {
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		logging.Close(ctx)
+	}()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	g := gin.New()
 
-	g.Use(gin.LoggerWithWriter(os.Stdout))
+	g.Use(gin.Logger())
 
 	g.Use(cors.Default())
 
@@ -125,10 +139,27 @@ func main() {
 		go worker.KeepAlive(time.Minute)
 	}
 
-	tlsEnabled := os.Getenv("TLS_ENABLED")
-	if tlsEnabled == "true" || tlsEnabled == "1" {
-		_ = g.RunTLS(PORT, os.Getenv("TLS_CERT_PATH"), os.Getenv("TLS_KEY_PATH"))
-	} else {
-		_ = g.Run(PORT)
+	server := &http.Server{Addr: PORT, Handler: g.Handler()}
+	serveErr := make(chan error, 1)
+	go func() {
+		tlsEnabled := os.Getenv("TLS_ENABLED")
+		if tlsEnabled == "true" || tlsEnabled == "1" {
+			serveErr <- server.ListenAndServeTLS(os.Getenv("TLS_CERT_PATH"), os.Getenv("TLS_KEY_PATH"))
+			return
+		}
+		serveErr <- server.ListenAndServe()
+	}()
+	select {
+	case err := <-serveErr:
+		if !errors.Is(err, http.ErrServerClosed) {
+			logging.Fatalln("HTTP server:", err)
+		}
+	case <-ctx.Done():
+		stop()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			log.Println("HTTP server shutdown:", err)
+		}
 	}
 }

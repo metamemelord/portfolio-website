@@ -2,10 +2,10 @@ package db
 
 import (
 	"context"
-	"log"
 	"os"
 	"sync"
 
+	"github.com/metamemelord/portfolio-website/pkg/logging"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
@@ -18,7 +18,7 @@ func getDatabase() *mongo.Database {
 		clientOptions := options.Client().ApplyURI(os.Getenv("MONGO_URI"))
 		mongoClient, err := mongo.Connect(context.Background(), clientOptions)
 		if err != nil {
-			log.Fatalln("Could not connect to mongo:", err)
+			logging.Fatalln("Could not connect to mongo:", err)
 		}
 		database = mongoClient.Database("portfolio")
 	})

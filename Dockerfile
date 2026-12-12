@@ -11,7 +11,7 @@ RUN swag init -g server.go
 RUN go build -v -ldflags="-s -w" -o portfolio
 RUN upx -9 -k portfolio
  
-FROM docker.io/library/node:24-alpine AS ui-builder
+FROM docker.io/library/node:26.15.0-alpine AS ui-builder
 ENV NODE_OPTIONS="--openssl-legacy-provider"
 WORKDIR /build
 COPY . .

@@ -64,3 +64,15 @@
 - **Dependency Management**: Go modules for backend, npm for frontend
 - **Database Persistence**: MongoDB volumes for data retention across restarts
 - **Validation Scripts**: Configuration validation for both Unix and Windows
+
+## Axiom logs
+
+Set `AXIOM_LOG_INGEST_TOKEN` to an ingest token, `AXIOM_LOG_INGEST_LOGSPACE` to the
+target dataset, and `AXIOM_LOG_INGEST_URL` to the full OTLP logs endpoint in your
+local `.env`. The Go server forwards application and Gin logs to Axiom in batches
+while continuing to write to the container console. Leave `AXIOM_LOG_INGEST_TOKEN`
+empty for console-only logging. See the [Axiom OTLP setup guide](https://axiom.co/docs/send-data/opentelemetry).
+
+For GitHub Actions deployments, configure the `CONTAINER_AXIOM_LOG_INGEST_TOKEN`
+repository secret and the `CONTAINER_AXIOM_LOG_INGEST_LOGSPACE` and
+`CONTAINER_AXIOM_LOG_INGEST_URL` repository variables.

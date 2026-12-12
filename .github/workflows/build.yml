@@ -11,46 +11,75 @@ on:
   pull_request:
     branches: [ master ]
 jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      labels: ${{ steps.meta.outputs.labels }}
+    steps:
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
   build:
+    needs: metadata
+    name: Build and push ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+            suffix: ''
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            suffix: '-arm64'
     env:
       GO111MODULE: on
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
       - name: Set up Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v6
         with:
-          go-version: '1.25'
+          go-version-file: go.mod
       - name: Install swag CLI
         run: go install github.com/swaggo/swag/cmd/swag@latest
       - name: Generate Swagger docs
         run: swag init -g server.go
       - name: Log in to Docker Hub
-        uses: docker/login-action@v2
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USER }}
           password: ${{ secrets.DOCKERHUB_PAT }}
       - name: Log in to the GHCR
-        uses: docker/login-action@v2
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GH_PACKAGE_PAT }}
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@v4
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
       - name: Build and push container image
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@v7
         with:
           context: .
+          platforms: ${{ matrix.platform }}
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.metadata.outputs.version }}${{ matrix.suffix }}
+          labels: ${{ needs.metadata.outputs.labels }}
+  deploy:
+    needs: [metadata, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
       - name: Deploy the image
         uses: appleboy/ssh-action@master
         with:
@@ -61,7 +90,8 @@ jobs:
           # Sometimes you gotta bear the burden of working with rootful containers (:
           script: |
             set +o history
-            sudo podman pull ${{ steps.meta.outputs.tags }}
+            portfolio_image='${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.metadata.outputs.version }}'
+            sudo podman pull "$portfolio_image"
             sudo service portfolio stop
             sudo podman rm ${{ secrets.CONTAINER_NAME }}
             sudo podman create -p ${{ secrets.CONTAINER_EXTERNAL_PORT }}:${{ secrets.CONTAINER_INTERNAL_PORT }} \
@@ -70,6 +100,9 @@ jobs:
               -e KEEP_ALIVE_BASE_URL="${{ secrets.CONTAINER_KEEP_ALIVE_BASE_URL }}" \
               -e APP_AUTH="${{ secrets.CONTAINER_APP_AUTH }}" \
               -e MONGO_URI="${{ secrets.CONTAINER_MONGO_URI }}" \
+              -e AXIOM_LOG_INGEST_TOKEN="${{ secrets.CONTAINER_AXIOM_LOG_INGEST_TOKEN }}" \
+              -e AXIOM_LOG_INGEST_LOGSPACE="${{ vars.CONTAINER_AXIOM_LOG_INGEST_LOGSPACE }}" \
+              -e AXIOM_LOG_INGEST_URL="${{ vars.CONTAINER_AXIOM_LOG_INGEST_URL }}" \
               -e MS_CLIENT_ID="${{ secrets.CONTAINER_MS_CLIENT_ID }}" \
               -e MS_EMAIL_KEY="${{ secrets.CONTAINER_MS_EMAIL_KEY }}" \
               -e MS_GRAPH_SELF_USER_ID="${{ secrets.CONTAINER_MS_GRAPH_SELF_USER_ID }}" \
@@ -82,6 +115,6 @@ jobs:
               -e TLS_KEY_PATH="${{ secrets.CONTAINER_INTERNAL_TLS_CERTS_DIR }}/key.pem" \
               -v ${{ secrets.CONTAINER_EXTERNAL_TLS_CERTS_DIR }}:${{ secrets.CONTAINER_INTERNAL_TLS_CERTS_DIR }}/:Z \
               --name "${{ secrets.CONTAINER_NAME }}" \
-              ${{ steps.meta.outputs.tags }}
+              "$portfolio_image"
             sudo service portfolio start
             set -o history
