@@ -37,13 +37,12 @@ export default {
       const hours = new Date().getHours();
       dt = hours > this.$store.state.day && hours < this.$store.state.night;
       if (prev != dt) {
-        var label;
+        const label = this.$el.querySelector("a");
+        if (!label) return;
         if (dt) {
-          label = document.getElementById("tech").getElementsByTagName("a")[0];
           label.classList.remove("dark-a");
           label.classList.add("light-a");
         } else {
-          label = document.getElementById("tech").getElementsByTagName("a")[0];
           label.classList.remove("light-a");
           label.classList.add("dark-a");
         }
@@ -55,7 +54,9 @@ export default {
     this.$http
       .get("/api/technologies")
       .then(res => {
-        this.technologies = res.body;
+        if (Array.isArray(res.body)) {
+          this.technologies = res.body.filter(tech => tech && tech.display === true);
+        }
       })
       .catch(() => void 0);
   }

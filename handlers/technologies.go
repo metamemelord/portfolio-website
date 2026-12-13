@@ -10,6 +10,7 @@ import (
 	"github.com/metamemelord/portfolio-website/model"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 // getTechnologies retrieves all technologies
@@ -74,16 +75,40 @@ func addTechnology(c *gin.Context) {
 // @Failure 500 {object} map[string]interface{} "Internal server error"
 // @Router /technology [put]
 func updateTechnology(c *gin.Context) {
-	technology := &model.Technology{}
+	var request struct {
+		model.Technology
+		Display *bool `json:"display"`
+	}
 
-	if err := c.ShouldBindJSON(technology); err != nil {
+	if err := c.ShouldBindJSON(&request); err != nil {
 		respond(c, http.StatusBadRequest, nil, ErrParseRequestBody)
 		return
 	}
 
-	exp := technologiesCollection.FindOneAndUpdate(c.Request.Context(), bson.M{"name": technology.Name}, bson.M{"$set": technology})
-	if exp.Err() != nil {
-		log.Println(exp.Err())
+	fields := bson.M{
+		"name":       request.Name,
+		"order":      request.Order,
+		"media_type": request.MediaType,
+		"url":        request.URL,
+		"src":        request.Src,
+		"css_class":  request.CSSClass,
+		"metadata":   request.Metadata,
+		"type":       request.Type,
+	}
+	update := bson.M{"$set": fields}
+	if request.Display != nil {
+		if *request.Display {
+			fields["display"] = true
+		} else {
+			update["$unset"] = bson.M{"display": ""}
+		}
+	}
+
+	var technology model.Technology
+	opts := options.FindOneAndUpdate().SetReturnDocument(options.After)
+	result := technologiesCollection.FindOneAndUpdate(c.Request.Context(), bson.M{"name": request.Name}, update, opts)
+	if err := result.Decode(&technology); err != nil {
+		log.Println(err)
 		respond(c, http.StatusInternalServerError, nil, fmt.Errorf("Failed to update technology"))
 		return
 	}
