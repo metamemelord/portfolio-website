@@ -91,8 +91,8 @@ export default {
   created() {
     this.$http.get("/api/socials").then(({ body }) => {
       if (Array.isArray(body)) {
-        this.socials = body.filter(social => social && typeof social.url === "string" &&
-          /^(https?:\/\/|mailto:|tel:|\/)/i.test(social.url));
+        this.socials = body.filter(social => social && social.display === true &&
+          typeof social.url === "string" && /^(https?:\/\/|mailto:|tel:|\/)/i.test(social.url));
       }
     }, () => {});
   },

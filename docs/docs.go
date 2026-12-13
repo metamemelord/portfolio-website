@@ -1234,6 +1234,9 @@ const docTemplate = `{
                 "css_class": {
                     "type": "string"
                 },
+                "display": {
+                    "type": "boolean"
+                },
                 "handle": {
                     "type": "string"
                 },
