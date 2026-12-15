@@ -43,8 +43,10 @@ Vue.filter('capitalize', function (value) {
 
 Vue.config.productionTip = false;
 
-new Vue({
+const app = new Vue({
   store,
   router,
   render: h => h(App)
-}).$mount("#app");
+});
+
+router.onReady(() => app.$mount("#app"));

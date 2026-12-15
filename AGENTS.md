@@ -1,12 +1,8 @@
 # Repository guidance
 
-## GitHub repositories
+Read the instructions for the files and behavior your task changes. When starting from the repository root, open the applicable files below before editing. For changes that span multiple areas, use the guidance for each affected area.
 
-- `pkg/worker/worker.go` refreshes the public repositories from `metamemelord` and `PlanckProject`. It merges the lists, sorts by `pushed_at` descending, and keeps up to 50 entries. If either list request fails, the worker keeps the previous cache. If a fork's parent lookup fails, the worker still includes the fork.
-- `GET /api/repos` serves the cached list. `model/repository.go` defines the response, including the optional `homepage`, `fork_url`, and `fork_homepage` fields. The worker uses GitHub's `fork` flag internally to decide which repositories need a parent lookup. If GitHub omits a fork's language, the worker uses the parent's language when available.
-- The Vue components under `src/components/Home components/Github/` render the list in API order. Each card links to its code, adds a View action for `homepage`, and links to the upstream repository when `fork_url` is present.
-
-## Verification
-
-- Run `go test ./...` for Go changes. The Docker build generates the Swagger package with `swag init -g server.go` before building the server.
-- Run `npm run build` for frontend changes. The Docker build sets `NODE_OPTIONS=--openssl-legacy-provider` for the Vue CLI build.
+- **Go backend.** Run `go test ./...` for Go changes. The Docker build generates the Swagger package with `swag init -g server.go` before building the server.
+- **GitHub repository feed.** Read [worker guidance](pkg/worker/AGENTS.md) when changing the worker, the `/api/repos` contract, or how repository cards consume the feed.
+- **Frontend.** Read [frontend guidance](src/AGENTS.md) for changes under `src/`, to the Vue build, or to frontend assets under `public/`.
+- **Homepage SEO and startup.** Read the [snapshot runbook](src/SPA-SEO.md) for changes to `public/index.html`, the science loader, Vue startup, or what the homepage displays or links to. This applies when a backend change affects rendered homepage content or links.
