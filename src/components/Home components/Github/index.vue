@@ -23,9 +23,7 @@
       </template>
       <template v-else>
         <h1 id="repos">Repositories</h1>
-        <project-card v-for="repo in ownedRepos" :key="repo.name" :cardData="repo"></project-card>
-        <h1 id="repos-forked">Forked</h1>
-        <project-card v-for="repo in forkedRepos" :key="repo.name" :cardData="repo"></project-card>
+        <project-card v-for="repo in repos" :key="repo.name" :cardData="repo"></project-card>
       </template>
     </div>
   </div>
@@ -58,14 +56,6 @@ export default {
   },
   components: {
     projectCard
-  },
-  computed: {
-    ownedRepos() {
-      return this.repos.filter(repo => !repo.fork);
-    },
-    forkedRepos() {
-      return this.repos.filter(repo => repo.fork);
-    }
   },
   created() {
     setTimeout(() => {

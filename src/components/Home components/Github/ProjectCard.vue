@@ -5,10 +5,21 @@
     <div class="github__card-technology-label">
       <span>{{cardData.language}}</span>
     </div>
+    <div v-if="cardData.fork_url" class="github__card-fork">
+      Forked from
+      <a :href="cardData.fork_url" target="_blank" rel="noopener noreferrer">
+        {{cardData.fork_url|getForkRepositoryName}}
+      </a>
+    </div>
     <span>{{cardData.pushed_at|getLastUpdateTime}}</span>
-    <a :href="cardData.html_url" target="_blank" rel="noopener noreferrer">
-      <button>Checkout</button>
-    </a>
+    <div class="github__card-actions">
+      <a v-if="cardData.homepage" :href="cardData.homepage" target="_blank" rel="noopener noreferrer">
+        <button>View <i class="fa fa-external-link" aria-hidden="true"></i></button>
+      </a>
+      <a :href="cardData.html_url" target="_blank" rel="noopener noreferrer">
+        <button>Code <i class="fa fa-external-link" aria-hidden="true"></i></button>
+      </a>
+    </div>
   </div>
 </template>
 
@@ -19,6 +30,9 @@ export default {
   filters: {
     prettifyRepoName(repoName) {
       return repoName.split("-").map(token => token.replace(/\b[a-z]/g, (x) => x.toUpperCase())).join(" ")
+    },
+    getForkRepositoryName(url) {
+      return url.replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, "");
     },
     getLastUpdateTime(time) {
       let duration = moment.duration(moment().diff(moment(time)));
@@ -97,6 +111,34 @@ export default {
   margin-bottom: 0.9rem;
 }
 
+.github__card-fork {
+  margin: 0 0.9rem 0.9rem;
+}
+
+.github__card-fork a {
+  color: var(--accent-color);
+}
+
+.github__card-actions {
+  display: flex;
+}
+
+.github__card-actions a {
+  flex: 1;
+}
+
+.github__card-actions a:first-child button {
+  border-radius: 0 0 0 3px;
+}
+
+.github__card-actions a:last-child button {
+  border-radius: 0 0 3px 0;
+}
+
+.github__card-actions a:only-child button {
+  border-radius: 0 0 3px 3px;
+}
+
 .github__card button {
   bottom: 0px;
   font-size: 0.9rem;
@@ -105,7 +147,7 @@ export default {
   border: 1px transparent solid;
   color: white;
   background: var(--accent-color);
-  border-radius: 0px 0px 3px 3px;
+  border-radius: 0;
   transition: all 0.3s;
   cursor: pointer;
 }
@@ -114,7 +156,6 @@ export default {
   border: 1px solid var(--accent-color);
   background: transparent;
   color: var(--accent-color);
-  border-radius: 0px 0px 3px 3px;
 }
 
 @media screen and (min-width: 550px) {

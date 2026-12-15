@@ -124,7 +124,7 @@ func refreshData(c *gin.Context) {
 
 // getGithubReposHandler retrieves GitHub repositories
 // @Summary Get GitHub repositories
-// @Description Get all GitHub repositories from the user's GitHub profile
+// @Description Get the latest 50 public GitHub repositories from the metamemelord and PlanckProject profiles
 // @Accept json
 // @Produce json
 // @Success 200 {array} object

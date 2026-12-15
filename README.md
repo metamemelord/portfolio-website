@@ -14,7 +14,7 @@
 - **User Profile**: Dynamic portfolio profile with occupation, location, and contact information
 
 ### 🔄 Real-time Data Integration
-- **GitHub Repositories**: Live sync of GitHub repositories with automatic periodic refresh
+- **GitHub Repositories**: Syncs up to 50 public repositories from `metamemelord` and `PlanckProject`, ordered by most recent push across both sources
 - **WordPress Blogs**: Live sync of WordPress blog posts with scheduled updates
 - **Automatic Scheduler**: Periodic data refresh every 2 hours to keep content current
 - **Data Caching**: Intelligent caching with configurable TTL for performance
@@ -54,6 +54,7 @@
 
 ### 🎨 Frontend
 - **Vue.js Framework**: Modern SPA frontend
+- **Repository Cards**: Shows original repositories and forks in one list. Cards link to the source code, the repository homepage when provided, and the upstream repository when available for a fork. When GitHub omits a fork's language, the card uses the upstream language if available.
 - **Static Asset Serving**: Optimized CSS, JavaScript, and image delivery
 - **Sitemap & Robots.txt**: SEO optimization support
 - **CORS Support**: Cross-origin requests properly configured
