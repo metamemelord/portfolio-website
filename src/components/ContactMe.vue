@@ -45,7 +45,7 @@
           <h1 class="contact-me-dialog__status">
             <i style="color:red;" class="fa-regular fa-circle-xmark"></i>
           </h1>
-          <span style="margin-bottom: 2rem;">Something's not right, please try again later or contact <a href="mailto:hello@gaurav.dev" style="color:var(--accent-color);text-decoration:none"><b>here</b></a></span>
+          <span style="margin-bottom: 2rem;">Something's not right, please try again later or contact <a href="mailto:hello@gaurav.dev" style="color:var(--accent-text);text-decoration:none"><b>here</b></a></span>
         </template>
         <template v-else>
           <h1 class="contact-me-dialog__status">
@@ -192,10 +192,9 @@ export default {
 }
 
 .contact-me-dialog input::placeholder,
-.contact-me-dialog input::-ms-input-placeholder,
-.contact-me-dialog__body::placeholder,
-.contact-me-dialog__body::-ms-input-placeholder {
-  color: var(--accent-color);
+.contact-me-dialog__body::placeholder {
+  color: var(--text-color);
+  opacity: 1;
 }
 
 .contact-me-dialog__body {
@@ -215,7 +214,7 @@ export default {
 }
 
 .contact-me-dialog__submit-btn {
-  color: #fff !important;
+  color: var(--accent-contrast, #fff) !important;
   margin: 1rem !important;
   margin-bottom: 2.5rem !important;
   background: var(--accent-color) !important;

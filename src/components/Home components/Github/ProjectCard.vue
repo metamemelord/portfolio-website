@@ -126,7 +126,7 @@ export default {
   text-align: center;
   padding: 0.5rem;
   margin: 0.5rem;
-  color: white;
+  color: var(--accent-contrast, #fff);
   background: var(--accent-color);
   border-radius: 3px;
   max-width: calc(33.33% - 1rem);
@@ -141,7 +141,7 @@ export default {
 }
 
 .github__card-fork a {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .github__card-actions {
@@ -170,7 +170,7 @@ export default {
   width: 100%;
   padding: 1rem;
   border: 1px transparent solid;
-  color: white;
+  color: var(--accent-contrast, #fff);
   background: var(--accent-color);
   border-radius: 0;
   transition: all 0.3s;
@@ -180,7 +180,7 @@ export default {
 .github__card button:hover {
   border: 1px solid var(--accent-color);
   background: transparent;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 @media screen and (min-width: 550px) {

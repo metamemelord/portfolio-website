@@ -25,7 +25,7 @@
   margin: 0.5rem;
   padding: 0.5rem;
   background: var(--accent-color);
-  color: #2e3342;
+  color: var(--accent-contrast, #2e3342);
   border-radius: 0.2rem;
   -webkit-touch-callout: none;
   -webkit-user-select: none;

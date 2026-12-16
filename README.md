@@ -54,6 +54,7 @@
 
 ### 🎨 Frontend
 - **Vue 3 SSR**: Server-rendered portfolio (Go reverse-proxying page requests to an internal Node renderer `ssr-server.mjs`) with section navigation, external writing links, and browser hydration
+- **Dynamic Time-of-Day Theme**: Continuous 24-hour theme engine driven by CSS variables and the viewer's local clock, paired with an interactive sun/moon celestial slider along the bottom edge of the navbar (6 dynamic SVG stages; dragging locks the chosen theme)
 - **Repository Cards**: Shows original repositories and forks in one list. Cards link to the source code, the repository homepage when provided, and the upstream repository when available for a fork. When GitHub omits a fork's language, the card uses the upstream language if available.
 - **Static Asset Serving**: Optimized CSS, JavaScript, and image delivery from `dist/client`
 - **Sitemap & Robots.txt**: SEO optimization support

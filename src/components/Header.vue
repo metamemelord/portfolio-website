@@ -54,10 +54,13 @@
         <span class="portfolio-nav__label" aria-hidden="true">Contact me</span>
       </button>
     </div>
+    <celestial-slider />
   </header>
 </template>
 
 <script>
+import CelestialSlider from "./CelestialSlider.vue";
+
 const sections = [
   { id: "about", label: "About", icon: "M20 21H4v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5z M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" },
   { id: "experience", label: "Experience", icon: "M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z M3 13h18 m-9 0v2" },
@@ -66,6 +69,7 @@ const sections = [
 ];
 
 export default {
+  components: { CelestialSlider },
   data() {
     return { sections, activeSection: "about", showPortrait: false };
   },
@@ -162,7 +166,7 @@ export default {
   gap: 0.35rem 0.75rem;
   max-width: 72rem;
   margin-inline: auto;
-  padding: 0.55rem 0.9rem;
+  padding: 0.55rem 0.9rem 0.8rem;
 }
 
 .portfolio-brand {

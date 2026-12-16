@@ -118,7 +118,7 @@ export default {
 .linkedin__timeline-item-content {
   text-align: left;
   background: var(--background-color);
-  background: color-mix(in srgb, var(--background-color), var(--text-color) 6%);
+  background: color-mix(in srgb, var(--background-color), var(--text-color) 3%);
   border: 1px solid var(--shadow-color);
   border-radius: 0.5rem;
   padding: clamp(0.85rem, 2vw, 1.25rem);

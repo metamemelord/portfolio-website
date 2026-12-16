@@ -32,34 +32,6 @@ export default {
     contactMeDialog() {
       return this.$store.state.contactMeDialog;
     }
-  },
-  mounted() {
-    const day = this.$store.state.day,
-      evening = this.$store.state.evening,
-      night = this.$store.state.night;
-
-    let prev = -1;
-    const updateTheme = () => {
-      const hour = new Date().getHours();
-      if (hour != prev) {
-        if (hour >= night || hour < day) {
-          document.getElementsByTagName("html")[0].className = "night";
-          document.body.className = "night-font";
-        } else if (hour >= evening && hour < night) {
-          document.getElementsByTagName("html")[0].className = "dark";
-          document.body.className = "night-font";
-        } else {
-          document.getElementsByTagName("html")[0].className = "";
-          document.body.className = "";
-        }
-        prev = hour;
-      }
-    };
-    updateTheme();
-    this.themeTimer = setInterval(updateTheme, 60000);
-  },
-  beforeUnmount() {
-    clearInterval(this.themeTimer);
   }
 };
 </script>
@@ -69,29 +41,20 @@ export default {
 }
 html {
   font-family: "Open Sans", "Calibri", sans-serif;
-  transition: 0.5s background-color;
+  background-color: var(--background-color);
+  color: var(--text-color);
+  transition: background-color 0.6s ease, color 0.6s ease;
   font-display: swap !important;
-}
-.night {
-  background: black;
-  --background-color: black;
-  color: #fff;
-  --text-color: #eee;
-  --shadow-color: rgba(255, 255, 255, 0.15);
-}
-.night-font {
-  color: #eee;
-  --text-color: #eee;
-}
-.dark {
-  background: #262d41;
-  --background-color: #262d41;
-  color: #eee;
-  --text-color: #eee;
 }
 body {
   margin: 0;
-  transition: 2s background-color, color;
+  background-color: var(--background-color);
+  color: var(--text-color);
+  transition: background-color 0.6s ease, color 0.6s ease;
+}
+html.theme-dragging,
+html.theme-dragging body {
+  transition: background-color 60ms linear, color 220ms ease;
 }
 
 .portfolio {
