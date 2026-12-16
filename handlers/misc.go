@@ -161,12 +161,12 @@ func getWordpressPostsHandler(c *gin.Context) {
 func getWordpressPostbyIDHandler(c *gin.Context) {
 	id := c.Param("id")
 	pid, err := strconv.Atoi(id)
+	wpData := worker.GetData().WordpressData
 	if err != nil || pid <= 0 {
 		c.AbortWithStatus(http.StatusBadRequest)
-	} else if pid > len(worker.GetData().WordpressData) {
+	} else if pid > len(wpData) {
 		c.AbortWithStatus(http.StatusNotFound)
 	} else {
-		wpData := worker.GetData().WordpressData
 		c.JSON(http.StatusOK, wpData[len(wpData)-pid])
 	}
 }

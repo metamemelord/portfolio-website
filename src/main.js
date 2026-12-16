@@ -1,52 +1,46 @@
-import Vue from "vue";
-import VueRouter from "vue-router";
-import Vuex from "vuex";
-import VueResource from "vue-resource";
+import { createSSRApp } from "vue";
 import App from "./App.vue";
-import store from "./store/store";
-import router from "./routes";
-import "normalize.css"
+import { createPortfolioRouter } from "./routes";
+import { createPortfolioStore } from "./store/store";
+import "normalize.css";
 
-Vue.use(VueResource);
-Vue.use(Vuex);
-Vue.use(VueRouter);
+const focusObservers = new WeakMap();
 
-Vue.directive("infocus", {
-  isLiteral: true,
-  inserted: (el, binding) => {
-    let f = () => {
-      let rect = el.getBoundingClientRect();
-      let inView =
-        rect.width > 0 &&
-        rect.height > 0 &&
-        rect.top >= 0 &&
-        rect.bottom <=
-          (window.innerHeight || document.documentElement.clientHeight);
-      if (inView) {
-        let classesToAdd = binding.value.split(" ");
-        for (let idx = 0; idx < classesToAdd.length; idx++) {
-          el.classList.add(classesToAdd[idx]);
-        }
-        window.removeEventListener("scroll", f);
+export function createPortfolio({ apiOrigin = "", initialState } = {}) {
+  const store = createPortfolioStore();
+  if (initialState) store.replaceState(initialState);
+
+  const router = createPortfolioRouter(store, apiOrigin, Boolean(initialState));
+  const app = createSSRApp(App);
+
+  app.directive("infocus", {
+    mounted(element, { value }) {
+      const classes = String(value || "").split(/\s+/).filter(Boolean);
+      if (!classes.length) return;
+      if (typeof IntersectionObserver === "undefined") {
+        element.classList.add(...classes);
+        return;
       }
-    };
-    window.addEventListener("scroll", f);
-    f();
-  }
-});
+      const observer = new IntersectionObserver(
+        entries => {
+          if (entries.some(entry => entry.isIntersecting)) {
+            element.classList.add(...classes);
+            observer.disconnect();
+            focusObservers.delete(element);
+          }
+        },
+        { threshold: 0.25 }
+      );
+      focusObservers.set(element, observer);
+      observer.observe(element);
+    },
+    unmounted(element) {
+      focusObservers.get(element)?.disconnect();
+      focusObservers.delete(element);
+    }
+  });
 
-Vue.filter('capitalize', function (value) {
-  if (!value) return ''
-  value = value.toString()
-  return value.charAt(0).toUpperCase() + value.slice(1)
-})
-
-Vue.config.productionTip = false;
-
-const app = new Vue({
-  store,
-  router,
-  render: h => h(App)
-});
-
-router.onReady(() => app.$mount("#app"));
+  app.use(store);
+  app.use(router);
+  return { app, store, router };
+}

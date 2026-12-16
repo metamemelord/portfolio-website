@@ -1,6 +1,6 @@
 <template>
   <div class="github__card">
-    <h3>{{cardData.name|prettifyRepoName}}</h3>
+    <h3>{{ prettifyRepoName(cardData.name) }}</h3>
     <p>{{cardData.description}}</p>
     <div class="github__card-technology-label">
       <span>{{cardData.language}}</span>
@@ -8,10 +8,10 @@
     <div v-if="cardData.fork_url" class="github__card-fork">
       Forked from
       <a :href="cardData.fork_url" target="_blank" rel="noopener noreferrer">
-        {{cardData.fork_url|getForkRepositoryName}}
+        {{ getForkRepositoryName(cardData.fork_url) }}
       </a>
     </div>
-    <span>{{cardData.pushed_at|getLastUpdateTime}}</span>
+    <span>{{ getLastUpdateTime(cardData.pushed_at) }}</span>
     <div class="github__card-actions">
       <a v-if="cardData.homepage" :href="cardData.homepage" target="_blank" rel="noopener noreferrer">
         <button>View <i class="fa fa-external-link" aria-hidden="true"></i></button>
@@ -24,10 +24,21 @@
 </template>
 
 <script>
-import * as moment from "moment";
+const fullDateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "2-digit",
+  year: "numeric",
+  timeZone: "UTC"
+});
+const shortDateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "2-digit",
+  timeZone: "UTC"
+});
+
 export default {
   props: ["cardData"],
-  filters: {
+  methods: {
     prettifyRepoName(repoName) {
       return repoName.split("-").map(token => token.replace(/\b[a-z]/g, (x) => x.toUpperCase())).join(" ")
     },
@@ -35,31 +46,43 @@ export default {
       return url.replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, "");
     },
     getLastUpdateTime(time) {
-      let duration = moment.duration(moment().diff(moment(time)));
-      let durationFromMidnight = moment.duration(
-        moment().diff(moment(time).startOf("day"))
+      if (!time) return "";
+      const timeDate = new Date(time);
+      const timeMs = timeDate.getTime();
+      if (Number.isNaN(timeMs)) return "";
+
+      const nowMs = this.$store.state.renderedAt;
+      const nowDate = new Date(nowMs);
+      const diffMs = Math.max(0, nowMs - timeMs);
+
+      const minutes = Math.floor(diffMs / 60000);
+      const hours = diffMs / 3600000;
+      const days = Math.floor(diffMs / 86400000);
+      const months = Math.floor(days / 30);
+      const years = Math.floor(days / 365);
+      const startOfDayUtc = Date.UTC(
+        timeDate.getUTCFullYear(),
+        timeDate.getUTCMonth(),
+        timeDate.getUTCDate()
       );
-      time = moment(time);
-      if (Math.floor(duration.asYears()) || time.year() !== moment().year()) {
-        return `Updated on ${time.format("MMM DD, YYYY")}`;
-      } else if (Math.floor(duration.asMonths())) {
-        if (time.year() === moment().year() || duration.asMonths() < 3) {
-          return `Updated on ${time.format("MMM DD")}`;
+      const daysFromMidnight = Math.floor(Math.max(0, nowMs - startOfDayUtc) / 86400000);
+
+      if (years >= 1 || timeDate.getUTCFullYear() !== nowDate.getUTCFullYear()) {
+        return `Updated on ${fullDateFormat.format(timeDate)}`;
+      } else if (months >= 1) {
+        if (months < 3) {
+          return `Updated on ${shortDateFormat.format(timeDate)}`;
         } else {
-          return `Updated ${Math.floor(duration.asMonths())} months ago`;
+          return `Updated ${months} months ago`;
         }
-      } else if (Math.floor(duration.asDays())) {
-        if (Math.floor(duration.asDays()) > 1)
-          return `Updated ${Math.floor(
-            durationFromMidnight.asDays()
-          )} days ago`;
-        return `Updated yesterday`;
-      } else if (Math.floor(duration.asHours())) {
-        return `Updated ${Math.ceil(duration.asHours())} hours ago`;
-      } else if (Math.floor(duration.asMinutes())) {
-        if (Math.floor(duration.asMinutes()) > 2)
-          return `Updated ${Math.floor(duration.asMinutes())} minutes ago`;
-        return `Updated 1 minute ago`;
+      } else if (days >= 1) {
+        if (days > 1) return `Updated ${daysFromMidnight} days ago`;
+        return "Updated yesterday";
+      } else if (Math.floor(hours) >= 1) {
+        return `Updated ${Math.ceil(hours)} hours ago`;
+      } else if (minutes >= 1) {
+        if (minutes > 2) return `Updated ${minutes} minutes ago`;
+        return "Updated 1 minute ago";
       } else {
         return "Updated a few moments ago";
       }
@@ -79,6 +102,8 @@ export default {
   border-radius: 3px;
   margin: 0.5rem;
   box-shadow: 0px 0px 3px 1px var(--shadow-color);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
 }
 
 .github__card h3 {

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="/favicon.ico">
+    <title><!--app-title--></title>
+    <meta name="description" content="<!--app-description-->">
+    <meta name="author" content="metamemelord">
+    <meta name="theme-color" content="#333">
+    <meta name="robots" content="<!--app-robots-->">
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.1/css/all.min.css" integrity="sha512-5Hs3dF2AEPkpNAR7UiOHba+lRSJNeM2ECkwxUIxC1Q/FLycGTbNapWXB4tP889k5T5Ju8fs4b1P5z/iB4nMfSQ==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.18.0/devicon.min.css" integrity="sha512-kePHuRwTLEcwquyjMCdPj+Mt5M7PYDJnDNGU5B1tgxQ9+fekH67qJ+VSX0TSnsN/zVBD8wlyPgJwpQ8hQamFHg==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="preload" as="image" href="/img/science.svg">
+    <!--app-preload-->
+    <style>
+      :root { background: #fff; color: #333; --shadow-color: rgba(0,0,0,.15); --background-color: #fff; --text-color: #333; --accent-color: rgb(255,161,38); }
+      #startup-loader { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: #fff; }
+      #startup-loader + #app { visibility: hidden; }
+    </style>
+    <noscript><style>#startup-loader { display: none; } #startup-loader + #app { visibility: visible; }</style></noscript>
+  </head>
+  <body>
+    <div id="startup-loader" role="status"><img src="/img/science.svg" alt="Loading portfolio" width="200" height="200"></div>
+    <div id="app"><!--app-html--></div>
+    <script id="app-state" type="application/json"><!--app-state--></script>
+    <script type="module" src="/src/entry-client.js"></script>
+  </body>
+</html>

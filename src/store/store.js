@@ -1,46 +1,37 @@
-import Vue from "vue";
-import Vuex from "vuex";
+import { createStore } from "vuex";
+import portrait from "../assets/Portrait.webp";
 
-import blogPosts from "./modules/posts";
-
-Vue.use(Vuex);
-
-export default new Vuex.Store({
-  state: {
-    day: 7,
-    evening: 17,
-    night: 20,
-    contactMeDialog: false,
-    profile: null,
-  },
-  actions: {
-    setContactMeDialog: ({ commit }, contactMeDialog) => {
-      commit("SET_CONTACT_ME_DIALOG", contactMeDialog);
+export function createPortfolioStore() {
+  return createStore({
+    state: () => ({
+      day: 7,
+      evening: 17,
+      night: 20,
+      contactMeDialog: false,
+      profile: null,
+      pageData: {},
+      pageDataComplete: false,
+      renderedAt: Date.now()
+    }),
+    actions: {
+      setContactMeDialog({ commit }, open) {
+        commit("SET_CONTACT_ME_DIALOG", open);
+      }
     },
-    loadProfile: ({ commit }) => {
-      return Vue.http.get("/api/profile").then(
-        response => commit("SET_PROFILE", response.body || {}),
-        () => commit("SET_PROFILE", {})
-      );
+    mutations: {
+      SET_CONTACT_ME_DIALOG(state, open) {
+        state.contactMeDialog = open;
+      },
+      SET_PAGE_DATA(state, data) {
+        state.profile = data.profile;
+        state.pageData = data.page;
+        state.pageDataComplete = data.complete;
+      }
     },
-  },
-  mutations: {
-    SET_CONTACT_ME_DIALOG(state, contactMeDialog) {
-      state.contactMeDialog = contactMeDialog;
-    },
-    SET_PROFILE(state, profile) {
-      state.profile = profile;
+    getters: {
+      contactMeDialog: state => state.contactMeDialog,
+      profile: state => state.profile,
+      portraitUrl: state => state.profile?.dynamic_content?.portrait_url || portrait
     }
-  },
-  getters: {
-    contactMeDialog: state => {
-      return state.contactMeDialog;
-    },
-    profile: state => {
-      return state.profile;
-    }
-  },
-  modules: {
-    blogPosts
-  }
-});
+  });
+}

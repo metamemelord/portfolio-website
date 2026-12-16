@@ -5,62 +5,30 @@
         <img
           src="../../../assets/Octocat.webp"
           alt="Github octocat"
+          width="144"
+          height="120"
+          loading="lazy"
+          decoding="async"
           v-infocus="'saturate-image float-animation'"
         >
       </a>
     </div>
     <div class="github__cards">
-      <template v-if="!(repos.length)">
-        <div class="github__cards-loading-wrapper">
-          <div class="loader">
-            <div class="circle" id="accent"></div>
-            <div class="circle" id="light"></div>
-            <div class="circle" id="accent"></div>
-            <div class="circle" id="light"></div>
-            <div class="circle" id="accent"></div>
-          </div>
-        </div>
-      </template>
-      <template v-else>
         <h1 id="repos">Repositories</h1>
         <project-card v-for="repo in repos" :key="repo.name" :cardData="repo"></project-card>
-      </template>
+      <p v-if="!repos.length">No repositories available.</p>
     </div>
   </div>
 </template>
 
 <script>
-import projectCard from "./ProjectCard";
+import projectCard from "./ProjectCard.vue";
 export default {
-  data() {
-    return {
-      repos: []
-    };
-  },
-  methods: {
-    loadUsers() {
-      this.$http
-        .get(
-          "api/repos"
-        )
-        .then(function(responseData) {
-          if (responseData.status == 200) {
-            this.repos = responseData.body;
-            this.repos.concat(responseData.body);
-          }
-        })
-        .catch(() => {
-          this.repos = [];
-        });
+  components: { projectCard },
+  computed: {
+    repos() {
+      return this.$store.state.pageData.repos || [];
     }
-  },
-  components: {
-    projectCard
-  },
-  created() {
-    setTimeout(() => {
-      this.loadUsers();
-    }, 500);
   }
 };
 </script>
@@ -121,107 +89,6 @@ export default {
 
 .github__cards #repos {
   margin-block-start: 0;
-}
-
-.github__cards-loading-wrapper {
-  width: 100%;
-  text-align: center;
-}
-
-.loader {
-  display: flex;
-  justify-content: center;
-  text-align: center;
-  position: relative;
-  height: 2.5rem;
-  margin: 1rem;
-}
-
-.loader .circle {
-  position: absolute;
-  width: 3rem;
-  height: 3rem;
-  opacity: 0;
-  transform: rotate(225deg);
-  animation-iteration-count: infinite;
-  animation-name: orbit;
-  animation-duration: 5.5s;
-}
-
-.loader .circle:after {
-  content: "";
-  position: absolute;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 0.4rem;
-}
-
-.loader #light:after {
-  background: #ccc;
-}
-
-.loader #accent:after {
-  background: var(--accent-color);
-}
-
-.loader .circle:nth-child(2) {
-  animation-delay: 240ms;
-}
-
-.loader .circle:nth-child(3) {
-  animation-delay: 480ms;
-}
-
-.loader .circle:nth-child(4) {
-  animation-delay: 720ms;
-}
-
-.loader .circle:nth-child(5) {
-  animation-delay: 960ms;
-}
-
-@keyframes orbit {
-  0% {
-    transform: rotate(225deg);
-    opacity: 1;
-    animation-timing-function: ease-out;
-  }
-
-  7% {
-    transform: rotate(345deg);
-    animation-timing-function: linear;
-  }
-
-  30% {
-    transform: rotate(455deg);
-    animation-timing-function: ease-in-out;
-  }
-
-  39% {
-    transform: rotate(690deg);
-    animation-timing-function: linear;
-  }
-
-  70% {
-    transform: rotate(815deg);
-    opacity: 1;
-    animation-timing-function: ease-out;
-  }
-
-  75% {
-    transform: rotate(945deg);
-    animation-timing-function: ease-out;
-  }
-
-  76% {
-    transform: rotate(945deg);
-    opacity: 0;
-  }
-
-  100% {
-    transform: rotate(945deg);
-    opacity: 0;
-  }
 }
 
 @media screen and (min-width: 550px) {

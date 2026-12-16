@@ -31,7 +31,7 @@
 export default {
   data() {
     return {
-      experiences: [
+      fallbackExperiences: [
         {
           _id: "5e0fbafc3fd85cc84aa6b7b7",
           company: "Zoomcar",
@@ -56,13 +56,11 @@ export default {
       ]
     };
   },
-  created() {
-    this.$http
-      .get("/api/experiences")
-      .then(res => {
-        if (res.data && res.data.length) this.experiences = res.data;
-      })
-      .catch(() => void 0);
+  computed: {
+    experiences() {
+      const experiences = this.$store.state.pageData.experiences;
+      return experiences?.length ? experiences : this.fallbackExperiences;
+    }
   }
 };
 </script>

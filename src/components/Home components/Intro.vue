@@ -1,12 +1,20 @@
 <template>
   <div class="main__intro">
     <div class="main__intro-image-container">
-      <img class="main__intro-image" :src="portraitUrl" :alt="profileName">
+      <img
+        class="main__intro-image"
+        :src="portraitUrl"
+        :alt="profileName"
+        width="320"
+        height="320"
+        fetchpriority="high"
+        decoding="async"
+      >
     </div>
     <div class="main__intro-content">
       <div class="main__typing" style="margin:0.5rem auto 0 auto">
         <div class="typed-element">
-          <h1 ref="typedHeading" class="typing" :aria-label="profileName"></h1>
+          <h1 v-once ref="typedHeading" class="typing" :aria-label="profileName">{{ profileName }}</h1>
         </div>
       </div>
       <div>
@@ -31,7 +39,7 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              <img v-if="social.media_type === 'img' && social.src" :src="social.src" alt="">
+              <img v-if="social.media_type === 'img' && social.src" :src="social.src" alt="" loading="lazy" decoding="async">
               <i v-else-if="social.css_class" :class="social.css_class" aria-hidden="true"></i>
               <span v-else>{{ social.name || social.handle || social.url }}</span>
             </a>
@@ -43,19 +51,16 @@
 </template>
 
 <script>
-import Typed from "typed.js";
-import portrait from "../../assets/Portrait.webp";
-
 export default {
-  data() {
-    return { socials: [] };
-  },
   watch: {
     typedKeywords() {
       this.startTyping();
     }
   },
   computed: {
+    socials() {
+      return this.$store.state.pageData.socials || [];
+    },
     profile() {
       return this.$store.state.profile || {};
     },
@@ -85,29 +90,41 @@ export default {
       return words.length ? words : [this.profileName];
     },
     portraitUrl() {
-      return this.dynamicContent.portrait_url || portrait;
+      return this.$store.getters.portraitUrl;
     }
-  },
-  created() {
-    this.$http.get("/api/socials").then(({ body }) => {
-      if (Array.isArray(body)) {
-        this.socials = body.filter(social => social && social.display === true &&
-          typeof social.url === "string" && /^(https?:\/\/|mailto:|tel:|\/)/i.test(social.url));
-      }
-    }, () => {});
   },
   mounted() {
     this.startTyping();
   },
-  beforeDestroy() {
-    if (this.typing) this.typing.destroy();
+  activated() {
+    this.startTyping();
+  },
+  deactivated() {
+    this.stopTyping();
+  },
+  beforeUnmount() {
+    this.stopTyping();
   },
   methods: {
-    startTyping() {
-      if (!this.$store.state.profile) return;
-      if (this.typing) this.typing.destroy();
-      this.typing = new Typed(this.$refs.typedHeading, {
+    stopTyping() {
+      this.typingToken = (this.typingToken || 0) + 1;
+      if (this.typing) {
+        this.typing.destroy();
+        this.typing = null;
+      }
+    },
+    async startTyping() {
+      const heading = this.$refs.typedHeading;
+      if (!heading) return;
+      this.stopTyping();
+      const token = this.typingToken;
+      heading.textContent = this.profileName;
+      if (this.typedKeywords.length === 1 && this.typedKeywords[0] === this.profileName) return;
+      const { default: Typed } = await import("typed.js");
+      if (token !== this.typingToken || !heading.isConnected) return;
+      this.typing = new Typed(heading, {
         strings: this.typedKeywords,
+        startDelay: 1200,
         typeSpeed: 125,
         backSpeed: 25,
         cursorChar: "__",
@@ -138,9 +155,11 @@ export default {
 .main__intro-image {
   margin: 2rem;
   margin-bottom: 0.5rem;
+  width: auto;
   height: 40vmin;
   max-height: 20rem;
   min-height: 10rem;
+  aspect-ratio: 1;
   border-radius: 50%;
 }
 

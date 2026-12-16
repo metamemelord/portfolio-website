@@ -15,13 +15,14 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
+
 	"log"
+	"net"
 	"net/http"
 	"os"
-	"os/exec"
+
 	"os/signal"
-	"path"
+
 	"strings"
 	"syscall"
 	"time"
@@ -32,69 +33,6 @@ import (
 	"github.com/metamemelord/portfolio-website/pkg/logging"
 	"github.com/metamemelord/portfolio-website/pkg/worker"
 )
-
-func init() {
-	if os.Getenv("ENV") == "release" || os.Getenv("GIN_MODE") == "release" {
-		return
-	}
-
-	rebuildAllFlag := flag.Bool("rebuild-all", false, "Rebuild project and dependencies")
-	rebuildFlag := flag.Bool("rebuild", false, "Rebuild project")
-
-	flag.Parse()
-
-	rebuildAll := *rebuildAllFlag
-	rebuild := *rebuildFlag || rebuildAll
-
-	var err error
-
-	dir, err := os.Getwd()
-	if err != nil {
-		logging.Fatalln("Don't have permission to read FS")
-	}
-	_, err = os.Stat(path.Join(dir, "dist", "index.html"))
-
-	if err == nil && !(rebuild || rebuildAll) {
-		log.Println("Seems like project is already built, skipping this step.")
-		return
-	}
-
-	rebuildAll = err != nil || rebuildAll
-
-	if rebuildAll {
-		log.Println("Performing cleanup for rebuilding..")
-		err = os.RemoveAll(path.Join(dir, "node_modules"))
-		if err != nil {
-			logging.Fatalln("Could not delete node_modules")
-		}
-		err = os.RemoveAll(path.Join(dir, "dist"))
-		if err != nil {
-			logging.Fatalln("Could not delete dist")
-		}
-		log.Print("Done!\n")
-	}
-
-	out, err := exec.Command("node", "-v").Output()
-	if err != nil {
-		logging.Fatalln("Node not installed")
-	}
-
-	log.Println("Node.js", string(out))
-	if rebuildAll {
-		log.Println("Attempting to build project dependencies..")
-		if err = exec.Command("npm", "install").Run(); err != nil {
-			logging.Fatalln("Could not build dependencies!")
-		}
-		log.Println("Done!")
-	}
-	if rebuild || rebuildAll {
-		log.Println("Building project...")
-		if err = exec.Command("npm", "run", "build").Run(); err != nil {
-			logging.Fatalln("Could not build project!")
-		}
-		log.Println("Done!")
-	}
-}
 
 func init() {
 	if os.Getenv("APP_AUTH") == "" {
@@ -110,14 +48,36 @@ func main() {
 	}()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	rendererContext, stopRenderer := context.WithCancel(context.Background())
+	defer stopRenderer()
+
+	apiProxy, err := frontendAPIProxy(os.Getenv("PORTFOLIO_API_BASE_URL"))
+	if err != nil {
+		logging.Fatalln(err)
+	}
+
+	internal, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		logging.Fatalln("Could not open renderer API listener:", err)
+	}
+	renderPage, rendererExit, err := startFrontend(rendererContext, "http://"+internal.Addr().String())
+	if err != nil {
+		_ = internal.Close()
+		stopRenderer()
+		logging.Fatalln("Could not start Vue renderer:", err)
+	}
 
 	g := gin.New()
 
 	g.Use(gin.Logger())
+	g.Use(gzipMiddleware())
 
 	g.Use(cors.Default())
 
 	g.Use(handlers.SubdomainRedirectionMiddleware)
+	if apiProxy != nil {
+		g.Use(apiProxy)
+	}
 
 	PORT := os.Getenv("PORT")
 	if PORT == "" {
@@ -125,7 +85,23 @@ func main() {
 	}
 
 	PORT = ":" + PORT
-	handlers.Register(g)
+	handlers.Register(g, renderPage, "dist/client")
+	internalServer := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodGet || !strings.HasPrefix(r.URL.Path, "/api/") {
+				http.NotFound(w, r)
+				return
+			}
+			g.ServeHTTP(w, r)
+		}),
+	}
+	go func() {
+		if err := internalServer.Serve(internal); !errors.Is(err, http.ErrServerClosed) {
+			log.Println("Renderer API listener:", err)
+		}
+	}()
+	defer internalServer.Close()
 	log.Println("Portfolio running on port", PORT)
 	go func() {
 		for {
@@ -139,7 +115,11 @@ func main() {
 		go worker.KeepAlive(time.Minute)
 	}
 
-	server := &http.Server{Addr: PORT, Handler: g.Handler()}
+	server := &http.Server{
+		Addr:              PORT,
+		Handler:           g.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
 	serveErr := make(chan error, 1)
 	go func() {
 		tlsEnabled := os.Getenv("TLS_ENABLED")
@@ -150,6 +130,8 @@ func main() {
 		serveErr <- server.ListenAndServe()
 	}()
 	select {
+	case err := <-rendererExit:
+		logging.Fatalln("Vue renderer stopped:", err)
 	case err := <-serveErr:
 		if !errors.Is(err, http.ErrServerClosed) {
 			logging.Fatalln("HTTP server:", err)

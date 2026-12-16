@@ -24,8 +24,10 @@ type Data struct {
 
 var data = &Data{}
 
-func GetData() *Data {
-	return data
+func GetData() Data {
+	githubWPMutex.RLock()
+	defer githubWPMutex.RUnlock()
+	return *data
 }
 
 var dataProcessingQueue = []func(){}

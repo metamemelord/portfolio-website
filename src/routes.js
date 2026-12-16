@@ -1,38 +1,35 @@
-import Vue from "vue";
-import VueRouter from "vue-router";
-import Vuex from "vuex";
-import store from "./store/store"
-
-Vue.use(VueRouter);
-Vue.use(Vuex);
+import { createRouter, createMemoryHistory, createWebHistory } from "vue-router";
+import Home from "./components/Home.vue";
+import { loadPageData } from "./page-data";
 
 const routes = [
-  {
-    path: "/",
-    component: () => import("./components/Home")
-  },
-  {
-    path: "/blog",
-    redirect: "/blogs"
-  },
-  {
-    path: "/blog/:id",
-    component: () => import("./components/Blog components/BlogComplete")
-  },
-  {
-    path: "/blogs",
-    component: () => import("./components/Blog components/Blogs")
-  },
-  {
-    path: "*",
-    component: () => import("./components/404")
-  }
+  { path: "/", name: "home", component: Home },
+  { path: "/:pathMatch(.*)*", name: "not-found", component: () => import("./components/404.vue") }
 ];
 
-const router = new VueRouter({ mode: "history", routes });
-router.beforeEach((_, __, next) => {
-  store.state.contactMeDialog = false;
-  next();
-});
+export function createPortfolioRouter(store, apiOrigin, hydrated) {
+  const history = import.meta.env.SSR ? createMemoryHistory() : createWebHistory();
+  const router = createRouter({ history, routes });
 
-export default router;
+  const pendingData = new WeakMap();
+  router.beforeResolve(async (to, from) => {
+    if (!hydrated && (to.name !== from.name || to.path !== from.path)) {
+      pendingData.set(to, await loadPageData(to, apiOrigin, store.state.profile));
+    }
+    hydrated = false;
+  });
+  router.afterEach((to, from, failure) => {
+    if (failure) return;
+    store.commit("SET_CONTACT_ME_DIALOG", false);
+    const data = pendingData.get(to);
+    if (data) {
+      store.commit("SET_PAGE_DATA", data);
+    }
+    if (!import.meta.env.SSR) {
+      const siteTitle = (store.state.profile?.name || "Gaurav Saini") + " | Metamemelord";
+      document.title = to.name === "not-found" ? "Page not found | " + siteTitle : siteTitle;
+    }
+  });
+
+  return router;
+}

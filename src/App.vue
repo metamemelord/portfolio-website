@@ -1,14 +1,16 @@
 <template>
-  <div id="app">
+  <div class="portfolio">
     <app-header />
     <transition name="fade" mode="out-in">
       <div v-if="contactMeDialog" class="page-shield"></div>
     </transition>
-    <keep-alive exclude="blog-complete">
+    <router-view v-slot="{ Component, route }">
       <transition name="fade" mode="out-in">
-        <router-view />
+        <keep-alive include="Home">
+          <component :is="Component" :key="route.path" />
+        </keep-alive>
       </transition>
-    </keep-alive>
+    </router-view>
     <contact-me />
     <app-footer />
   </div>
@@ -29,32 +31,15 @@ export default {
   computed: {
     contactMeDialog() {
       return this.$store.state.contactMeDialog;
-    },
-    profile() {
-      return this.$store.state.profile;
     }
   },
-  watch: {
-    profile(profile) {
-      if (!profile || !profile.name) return;
-
-      document.title = `${profile.name} | Metamemelord`;
-      const description = document.querySelector('meta[name="description"]');
-      if (description) {
-        const tagline = profile.tagline || (profile.dynamic_content && profile.dynamic_content.tagline);
-        description.content = `${profile.name}: ${tagline || "Developer, explorer, dreamer!"}`;
-      }
-    }
-  },
-  created() {
-    this.$store.dispatch("loadProfile");
-
+  mounted() {
     const day = this.$store.state.day,
       evening = this.$store.state.evening,
       night = this.$store.state.night;
 
     let prev = -1;
-    setInterval(() => {
+    const updateTheme = () => {
       const hour = new Date().getHours();
       if (hour != prev) {
         if (hour >= night || hour < day) {
@@ -69,7 +54,12 @@ export default {
         }
         prev = hour;
       }
-    }, 1000);
+    };
+    updateTheme();
+    this.themeTimer = setInterval(updateTheme, 60000);
+  },
+  beforeUnmount() {
+    clearInterval(this.themeTimer);
   }
 };
 </script>
@@ -99,28 +89,14 @@ html {
   color: #eee;
   --text-color: #eee;
 }
-.light-a {
-  color: #333;
-}
-.dark-a {
-  color: #eee;
-}
 body {
   margin: 0;
   transition: 2s background-color, color;
 }
-.active {
-  color: var(--accent-color) !important;
-}
 
-.inactive {
-  color: #fff !important;
+.portfolio {
+  min-width: 0;
 }
-
-.inactive:hover {
-  color: var(--accent-color) !important;
-}
-
 .float-animation {
   animation: float-slow 10s linear infinite;
 }

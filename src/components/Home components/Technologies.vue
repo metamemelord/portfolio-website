@@ -1,7 +1,7 @@
 <template>
   <div class="tech" id="tech">
     <div class="tech__label">
-      <span class="light-a" v-infocus="'float-animation saturated-tech'" style="cursor:pointer;">
+      <span v-infocus="'float-animation saturated-tech'" style="cursor:pointer;">
         <h1>
           <i class="fa fa-code"></i>
         </h1>
@@ -16,6 +16,8 @@
             :src="tech.src"
             style="outline: none;"
             :alt="tech.name"
+            loading="lazy"
+            decoding="async"
           />
         </a>
       </div>
@@ -25,40 +27,10 @@
 
 <script>
 export default {
-  data() {
-    return {
-      technologies: []
-    };
-  },
-  beforeMount() {
-    var dt = true,
-      prev = -1;
-    setInterval(() => {
-      const hours = new Date().getHours();
-      dt = hours > this.$store.state.day && hours < this.$store.state.night;
-      if (prev != dt) {
-        const label = this.$el.querySelector("a");
-        if (!label) return;
-        if (dt) {
-          label.classList.remove("dark-a");
-          label.classList.add("light-a");
-        } else {
-          label.classList.remove("light-a");
-          label.classList.add("dark-a");
-        }
-        prev = dt;
-      }
-    }, 1000);
-  },
-  created() {
-    this.$http
-      .get("/api/technologies")
-      .then(res => {
-        if (Array.isArray(res.body)) {
-          this.technologies = res.body.filter(tech => tech && tech.display === true);
-        }
-      })
-      .catch(() => void 0);
+  computed: {
+    technologies() {
+      return this.$store.state.pageData.technologies || [];
+    }
   }
 };
 </script>

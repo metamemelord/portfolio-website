@@ -2,7 +2,7 @@
   <footer class="page-footer">
     <span class="page-footer__item page-footer__text-technologies">
       Made with
-      <font color="red">❤</font> using <b>Go</b> and <b>Vue.js</b>
+      <span style="color: red">❤</span> using <b>Go</b> and <b>Vue.js</b>
     </span>
     <span class="page-footer__item page-footer__text-seperator">|</span>
     <span class="page-footer__item page-footer__text-copyright">© {{year}} <b>{{profileName}}</b></span>
@@ -13,7 +13,7 @@
 export default {
   computed: {
     year() {
-      return new Date().getFullYear();
+      return new Date(this.$store.state.renderedAt).getUTCFullYear();
     },
     profileName() {
       const profile = this.$store.state.profile;
@@ -27,7 +27,6 @@ export default {
 .page-footer {
   position: fixed;
   width: 100%;
-  min-width: 25rem;
   bottom: 0;
   display: flex;
   flex-flow: column;

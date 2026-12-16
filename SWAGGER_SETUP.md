@@ -6,16 +6,16 @@ This project uses **swaggo** with **gin-swagger** to provide interactive API doc
 
 The Swagger UI is available at:
 ```
-http://localhost:3000/swagger/index.html
+http://localhost:3000/swaggerui/index.html
 ```
 
-The API documentation is also available as:
-- JSON format: `/swagger/doc.json`
-- YAML format: `/swagger/swagger.yaml`
+The generated OpenAPI spec is available as:
+- Runtime JSON endpoint: `/swaggerui/doc.json`
+- Generated files on disk: `docs/swagger.json` and `docs/swagger.yaml`
 
 ## Building Swagger Docs
 
-### Locally in WSL (with Go installed)
+### Locally (with Go installed)
 
 Install the swag CLI tool:
 ```bash
@@ -36,8 +36,8 @@ This will create/update:
 
 The Dockerfile automatically:
 1. Installs the swag CLI tool
-2. Runs `swag init` during the build process
-3. Includes the generated docs in the final image
+2. Runs `swag init -g server.go` during the `server-builder` stage
+3. Compiles the generated `docs` package into the Go binary (`/bin/portfolio`)
 
 ### In GitHub Actions
 
@@ -53,9 +53,10 @@ The workflow automatically:
 
 1. **For the main API info**, edit `server.go`:
    ```go
-   // @title Portfolio API
-   // @description API for portfolio website
+   // @title Gaurav Saini Portfolio API
    // @version 1.0
+   // @description Gaurav Saini's portfolio website API server
+   // @basePath /api
    ```
 
 2. **For endpoints**, add comments above handler functions:
@@ -100,6 +101,7 @@ Common annotations:
 │   └── swagger.yaml          # Swagger YAML spec
 ├── handlers/                  # Handler files with swagger comments
 │   ├── handlers.go
+│   ├── get_resources_base.go
 │   ├── blogs.go
 │   ├── experience.go
 │   ├── technologies.go
@@ -113,7 +115,7 @@ Common annotations:
 
 After generating docs and running the server:
 
-1. Navigate to: `http://localhost:3000/swagger/index.html`
+1. Navigate to: `http://localhost:3000/swaggerui/index.html`
 2. You should see all API endpoints listed
 3. Click on any endpoint to see details
 4. For authenticated endpoints, click "Authorize" and enter credentials
@@ -126,11 +128,10 @@ After generating docs and running the server:
 - Verify the import in handlers.go: `_ "github.com/metamemelord/portfolio-website/docs"`
 
 ### Changes not reflected?
-- Run `swag init -g server.go` again after making changes
-- The docs are generated from code comments, not runtime
+- Swaggo generates `docs/` on the fly during Docker and GitHub Actions builds (`swag init -g server.go`); for local runs outside Docker, re-run `swag init -g server.go` after editing handler annotations.
 
 ### Swagger UI returns 404?
-- Ensure the route is registered: `g.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerfiles.Handler))`
+- Ensure the route is registered: `g.GET("/swaggerui/*any", ginSwagger.WrapHandler(swaggerfiles.Handler))`
 - Check that swaggo packages are installed
 
 ## Dependencies

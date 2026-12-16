@@ -7,7 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"regexp"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -26,22 +26,9 @@ var (
 	blogPostCollection     *mongo.Collection
 	experiencesCollection  *mongo.Collection
 	technologiesCollection *mongo.Collection
-	staticAssetsBasePath   = "/srv/portfolio/dist"
-	subdomainPattern       = regexp.MustCompile(`[a-zA-Z0-9]+\.gaurav\.dev`)
 	ErrParseRequestBody    = fmt.Errorf("Failed to parse request body")
 	ErrInternalServer      = fmt.Errorf("Internal server error")
 	ErrPostNotFoundWithID  = fmt.Errorf("Could not find a post with that _id")
-
-	htmlBody = []byte{}
-	err      error
-
-	indexHtmlBasePath = staticAssetsBasePath + "/index.html"
-	jsBasePath        = staticAssetsBasePath + "/js"
-	cssBasePath       = staticAssetsBasePath + "/css"
-	imgBasePath       = staticAssetsBasePath + "/img"
-	faviconBasePath   = staticAssetsBasePath + "/favicon.ico"
-	robotsTxtBasePath = staticAssetsBasePath + "/robots.txt"
-	sitemapBasePath   = staticAssetsBasePath + "/sitemap.xml"
 )
 
 func init() {
@@ -51,13 +38,9 @@ func init() {
 	socialsCollection = db.GetCollection("socials")
 	profileCollection = db.GetCollection("profile")
 
-	htmlBody, err = os.ReadFile(indexHtmlBasePath)
-	if err != nil {
-		log.Println("[ERROR]: Failed to load HTML (" + err.Error() + ")")
-	}
 }
 
-func Register(g *gin.Engine) {
+func Register(g *gin.Engine, renderPage gin.HandlerFunc, assets string) {
 	// Swagger UI
 	g.GET("/swaggerui/*any", ginSwagger.WrapHandler(swaggerfiles.Handler))
 
@@ -100,8 +83,8 @@ func Register(g *gin.Engine) {
 
 	// Redirection routes
 	{
-		g.GET("/r/:routing_key", resolveRedirection, htmlSupplier)
-		g.GET("/r/:routing_key/*path", resolveRedirection, htmlSupplier)
+		g.GET("/r/:routing_key", resolveRedirection, renderPage)
+		g.GET("/r/:routing_key/*path", resolveRedirection, renderPage)
 
 		// API
 		api.GET("/redirect", verifyCredentials, getRedirectionItems)
@@ -110,17 +93,20 @@ func Register(g *gin.Engine) {
 		api.DELETE("/redirect/:routing_key", verifyCredentials, deleteRedirection)
 	}
 
-	public := g.Group("/", cacheSetter(168*time.Hour))
-	{
-		public.Static("/js", jsBasePath)
-		public.Static("/css", cssBasePath)
-		public.Static("/img", imgBasePath)
-		public.StaticFile("/favicon.ico", faviconBasePath)
-		public.StaticFile("/robots.txt", robotsTxtBasePath)
-		public.StaticFile("/sitemap.xml", sitemapBasePath)
-	}
+	const immutableCache = "public, max-age=31536000, immutable"
+	const staticCache = "public, max-age=604800"
+	g.GET("/assets/*filepath", serveStaticDir(filepath.Join(assets, "assets"), immutableCache))
+	g.HEAD("/assets/*filepath", serveStaticDir(filepath.Join(assets, "assets"), immutableCache))
+	g.GET("/img/*filepath", serveStaticDir(filepath.Join(assets, "img"), staticCache))
+	g.HEAD("/img/*filepath", serveStaticDir(filepath.Join(assets, "img"), staticCache))
+	g.GET("/favicon.ico", serveStaticFile(filepath.Join(assets, "favicon.ico"), staticCache))
+	g.HEAD("/favicon.ico", serveStaticFile(filepath.Join(assets, "favicon.ico"), staticCache))
+	g.GET("/robots.txt", serveStaticFile(filepath.Join(assets, "robots.txt"), staticCache))
+	g.HEAD("/robots.txt", serveStaticFile(filepath.Join(assets, "robots.txt"), staticCache))
+	g.GET("/sitemap.xml", serveStaticFile(filepath.Join(assets, "sitemap.xml"), staticCache))
+	g.HEAD("/sitemap.xml", serveStaticFile(filepath.Join(assets, "sitemap.xml"), staticCache))
 
-	g.NoRoute(htmlSupplier)
+	g.NoRoute(renderPage)
 }
 
 func verifyCredentials(c *gin.Context) {
@@ -152,10 +138,6 @@ func verifyCredentials(c *gin.Context) {
 	}
 }
 
-func htmlSupplier(c *gin.Context) {
-	c.Data(200, "text/html", htmlBody)
-}
-
 func respond(c *gin.Context, status int, payload interface{}, err error) {
 	if err != nil {
 		log.Println("[ERROR]: ", err)
@@ -176,5 +158,51 @@ func cacheSetter(t time.Duration) func(*gin.Context) {
 	return func(c *gin.Context) {
 		c.Header("Cache-Control", fmt.Sprintf("max-age=%d, public", int64(t.Seconds())))
 		c.Next()
+	}
+}
+
+func serveStaticDir(dir, cacheControl string) gin.HandlerFunc {
+	fs := http.Dir(dir)
+	return func(c *gin.Context) {
+		name := c.Param("filepath")
+		file, err := fs.Open(name)
+		if err != nil {
+			c.Header("Cache-Control", "no-store")
+			c.Status(http.StatusNotFound)
+			return
+		}
+		defer file.Close()
+
+		info, err := file.Stat()
+		if err != nil || info.IsDir() {
+			c.Header("Cache-Control", "no-store")
+			c.Status(http.StatusNotFound)
+			return
+		}
+
+		c.Header("Cache-Control", cacheControl)
+		http.ServeContent(c.Writer, c.Request, info.Name(), info.ModTime(), file)
+	}
+}
+
+func serveStaticFile(path, cacheControl string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		file, err := os.Open(path)
+		if err != nil {
+			c.Header("Cache-Control", "no-store")
+			c.Status(http.StatusNotFound)
+			return
+		}
+		defer file.Close()
+
+		info, err := file.Stat()
+		if err != nil || info.IsDir() {
+			c.Header("Cache-Control", "no-store")
+			c.Status(http.StatusNotFound)
+			return
+		}
+
+		c.Header("Cache-Control", cacheControl)
+		http.ServeContent(c.Writer, c.Request, info.Name(), info.ModTime(), file)
 	}
 }

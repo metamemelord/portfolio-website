@@ -1,17 +1,17 @@
 <template>
-  <main>
-    <intro-component/>
-    <linkedin-component/>
-    <technologies-component/>
-    <github-component/>
+  <main class="portfolio-home">
+    <section id="about" aria-label="About"><intro-component /></section>
+    <section id="experience" aria-label="Experience"><linkedin-component /></section>
+    <section id="technologies" aria-label="Technology stack"><technologies-component /></section>
+    <section id="projects" aria-label="Projects"><github-component /></section>
   </main>
 </template>
 
 <script>
-import introComponent from "./Home components/Intro";
-import technologiesComponent from "./Home components/Technologies";
-import linkedinComponent from "./Home components/Linkedin";
-import githubComponent from "./Home components/Github/index";
+import introComponent from "./Home components/Intro.vue";
+import technologiesComponent from "./Home components/Technologies.vue";
+import linkedinComponent from "./Home components/Linkedin.vue";
+import githubComponent from "./Home components/Github/index.vue";
 export default {
   components: {
     introComponent,
@@ -23,20 +23,19 @@ export default {
 </script>
 
 <style>
-main {
+.portfolio-home {
   --home-compact-gap: 0.625rem;
-  margin-top: 7rem;
-  margin-bottom: 4.6rem;
+  margin: 1.5rem auto 4.6rem;
   max-width: 72rem;
-  min-width: 25rem;
 }
 
-@media screen and (min-width: 550px) {
-  main {
-    position: relative;
-    margin: 0 auto;
-    margin-top: 7rem;
-    margin-bottom: 3rem;
+.portfolio-home > section {
+  scroll-margin-top: var(--portfolio-nav-offset);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }
 </style>

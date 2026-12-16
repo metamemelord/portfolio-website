@@ -99,11 +99,10 @@ func getRedirectionItems(ctx context.Context, filters bson.M) ([]*model.Redirect
 
 func ResolveRedirectionItem(routingKey, pathToForward, rawQuery string) (string, int, error) {
 	routingKey = strings.ToLower(routingKey)
-	var redirectionItem model.RedirectionItem
-	var ok bool
-	var rawQueryUsed bool
-
-	if redirectionItem, ok = redirectionRoutes[routingKey]; !ok {
+	redirectionRouteMutex.Lock()
+	redirectionItem, ok := redirectionRoutes[routingKey]
+	redirectionRouteMutex.Unlock()
+	if !ok {
 		return core.EMPTY_STRING, 0, errors.New("Failed to find route")
 	}
 
@@ -117,38 +116,23 @@ func ResolveRedirectionItem(routingKey, pathToForward, rawQuery string) (string,
 		statusCode = http.StatusMovedPermanently
 	}
 
-	target := redirectionItem.Target
-
-	if redirectionItem.ForwardPath != nil && *redirectionItem.ForwardPath {
-		target = fmt.Sprintf("%s/%s", strings.TrimRight(target, "/"), strings.TrimLeft(pathToForward, "/"))
+	target, err := url.Parse(redirectionItem.Target)
+	if err != nil {
+		return core.EMPTY_STRING, 0, err
+	}
+	if redirectionItem.ForwardPath != nil && *redirectionItem.ForwardPath && strings.TrimLeft(pathToForward, "/") != "" {
+		appendRedirectPath(target, &url.URL{Path: pathToForward})
 	}
 
-	if len(rawQuery) > 0 {
-		target = fmt.Sprintf("%s?%s", target, rawQuery)
-		rawQueryUsed = true
-	}
+	appendRedirectQuery(target, rawQuery)
 
-	// Process metadata here
-	if redirectionItem.Metadata != nil {
-		for metadataItemType, data := range redirectionItem.Metadata {
-			switch metadataItemType {
-			case model.MetadataItemTypeQueryParam.String():
-				queries := make([]string, len(data))
-				iter := 0
-				for k, v := range data {
-					queries[iter] = fmt.Sprintf("%s=%s", k, v.(string))
-					iter++
-				}
-				joiner := core.QUESTION_MARK
-				if rawQueryUsed {
-					joiner = core.AMPERSAND
-				}
-				target = fmt.Sprintf("%s%s%s", target, joiner, strings.Join(queries, core.AMPERSAND))
-			default:
-				break
-			}
+	queryParameters := url.Values{}
+	for key, value := range redirectionItem.Metadata[model.MetadataItemTypeQueryParam.String()] {
+		if text, ok := value.(string); ok {
+			queryParameters.Set(key, text)
 		}
 	}
+	appendRedirectQuery(target, queryParameters.Encode())
 
 	log.Printf("Redirecting to %s\n", target)
 
@@ -156,7 +140,7 @@ func ResolveRedirectionItem(routingKey, pathToForward, rawQuery string) (string,
 		redirectionHitCounterChannel <- id
 	}(*redirectionItem.ID)
 
-	return target, statusCode, nil
+	return target.String(), statusCode, nil
 }
 
 func AddRedirectionItem(ctx context.Context, redirectionItem *model.RedirectionItem) (string, error) {
@@ -220,15 +204,13 @@ func AddRedirectionItem(ctx context.Context, redirectionItem *model.RedirectionI
 
 func DeleteRedirectionItem(routingKey string) error {
 	routingKey = strings.ToLower(routingKey)
-	redirectionItem, ok := redirectionRoutes[routingKey]
-	if !ok {
-		return nil
-	}
-
 	redirectionRouteMutex.Lock()
+	redirectionItem, ok := redirectionRoutes[routingKey]
 	delete(redirectionRoutes, routingKey)
 	redirectionRouteMutex.Unlock()
-	markInactive(&[]primitive.ObjectID{*redirectionItem.ID})
+	if ok {
+		markInactive(&[]primitive.ObjectID{*redirectionItem.ID})
+	}
 	return nil
 }
 
@@ -282,8 +264,8 @@ func incrementHitCount(ctx context.Context, id primitive.ObjectID) {
 }
 
 func GetSubdomainRedirection(hostname, requestURI string) (statusCode int, url string) {
-	segments := strings.Split(hostname, ".")
-	if redirectionWebsite, ok := subdomainRedirection[segments[0]]; ok {
+	subdomain := strings.TrimSuffix(hostname, ".gaurav.dev")
+	if redirectionWebsite, ok := subdomainRedirection[subdomain]; ok {
 		statusCode = http.StatusPermanentRedirect
 		url = joinSubdomainRequestURI(redirectionWebsite, requestURI)
 	} else {
@@ -311,18 +293,25 @@ func joinSubdomainRequestURI(redirectionWebsite, requestURI string) string {
 		}
 	}
 
-	requestPath := strings.TrimLeft(requestTarget.Path, "/")
-	if requestPath != "" {
-		target.Path = strings.TrimRight(target.Path, "/") + "/" + requestPath
-		target.RawPath = ""
+	if strings.TrimLeft(requestTarget.Path, "/") != "" {
+		appendRedirectPath(target, requestTarget)
 	}
 
-	if requestTarget.RawQuery != "" {
-		if target.RawQuery != "" {
-			target.RawQuery += "&"
-		}
-		target.RawQuery += requestTarget.RawQuery
-	}
-
+	appendRedirectQuery(target, requestTarget.RawQuery)
 	return target.String()
+}
+
+func appendRedirectPath(target, request *url.URL) {
+	target.RawPath = strings.TrimRight(target.EscapedPath(), "/") + "/" + strings.TrimLeft(request.EscapedPath(), "/")
+	target.Path = strings.TrimRight(target.Path, "/") + "/" + strings.TrimLeft(request.Path, "/")
+}
+
+func appendRedirectQuery(target *url.URL, query string) {
+	if query == "" {
+		return
+	}
+	if target.RawQuery != "" {
+		target.RawQuery += "&"
+	}
+	target.RawQuery += query
 }

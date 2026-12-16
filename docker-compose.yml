@@ -38,6 +38,7 @@ services:
       # REQUIRED - Application will fail without these
       APP_AUTH: ${APP_AUTH:-admin:password}
       MONGO_URI: ${MONGO_URI:-mongodb://admin:password123@mongodb:27017/portfolio?authSource=admin}
+      PORTFOLIO_API_BASE_URL: ${PORTFOLIO_API_BASE_URL:-}
 
       AXIOM_LOG_INGEST_TOKEN: ${AXIOM_LOG_INGEST_TOKEN:-}
       AXIOM_LOG_INGEST_LOGSPACE: ${AXIOM_LOG_INGEST_LOGSPACE:-}

@@ -10,20 +10,15 @@
 </template>
 
 <script>
-import Parallax from "parallax-js";
 export default {
-  created() {
-    var sceneTop = document.getElementById("scene-top");
-    var sceneBottom = document.getElementById("scene-bottom");
-    var timeoutForAnimation = setTimeout(function() {
-      sceneTop = document.getElementById("scene-top");
-      sceneBottom = document.getElementById("scene-bottom");
-      if (sceneTop && sceneBottom) {
-        new Parallax(sceneTop);
-        new Parallax(sceneBottom);
-        clearInterval(timeoutForAnimation);
-      }
-    }, 100);
+  async mounted() {
+    const { default: Parallax } = await import("parallax-js");
+    if (!this.$el.isConnected) return;
+    this.scenes = [...this.$el.querySelectorAll(".parallax-container")]
+      .map(element => new Parallax(element));
+  },
+  beforeUnmount() {
+    this.scenes?.forEach(scene => scene.destroy());
   }
 };
 </script>

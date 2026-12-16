@@ -7,17 +7,17 @@
 ## Features
 
 ### 📊 Content Management
-- **Blog Posts**: Create, read, update, and delete blog posts with visibility control
+- **Blog Posts API**: Create, read, update, and delete blog posts with visibility control via `/api/blogs` and `/api/blog` (the frontend links directly to external Medium and WordPress blogs rather than hosting blog pages)
 - **Work Experience**: Manage professional experience entries with dates, companies, and descriptions
-- **Technologies**: Curate and showcase technology stack with metadata and ordering
-- **Social Media Links**: Manage social profiles with custom handles and metadata
+- **Technologies**: Curate and showcase technology stack with metadata, ordering, and display flags
+- **Social Media Links**: Manage social profiles with custom handles, metadata, and display flags
 - **User Profile**: Dynamic portfolio profile with occupation, location, and contact information
 
 ### 🔄 Real-time Data Integration
 - **GitHub Repositories**: Syncs up to 50 public repositories from `metamemelord` and `PlanckProject`, ordered by most recent push across both sources
-- **WordPress Blogs**: Live sync of WordPress blog posts with scheduled updates
+- **WordPress Blogs API**: Live sync of WordPress blog posts with scheduled updates via `/api/wordpress` and `/api/wordpress/:id` (intentionally kept intact as an API while the UI links externally to WordPress and Medium)
 - **Automatic Scheduler**: Periodic data refresh every 2 hours to keep content current
-- **Data Caching**: Intelligent caching with configurable TTL for performance
+- **Data Caching**: In-memory caching for profile, GitHub, WordPress, and redirection data; short-TTL SSR response caching with `ETag`; gzip compression; and immutable `Cache-Control` headers for Vite hashed assets (`/assets/*`)
 
 ### 🔗 URL Management
 - **Built-in URL Shortener**: Create short, memorable URLs backed by MongoDB
@@ -38,33 +38,46 @@
 - **Dynamic Email Routing**: Support for custom email templates and recipients
 
 ### 📚 API Documentation
-- **Swagger UI**: Complete interactive API documentation at `/swagger/index.html`
+- **Swagger UI**: Complete interactive API documentation at `/swaggerui/index.html`
 - **Auto-generated Docs**: Documentation automatically generated and embedded in Docker image
 - **CI/CD Integration**: Swagger docs regenerated on every deployment
 
 ### 🐳 DevOps & Infrastructure
-- **Docker Support**: Multi-stage Docker build for optimized production images
+- **Docker Support**: Multi-stage Docker build (Go server builder, Vite UI builder, and Node 26 Alpine runtime hosting both the Go server and the internal Node SSR renderer)
 - **Docker Compose**: Complete local development environment with MongoDB
 - **MongoDB Integration**: Persistent data storage with health checks
-- **Environment Configuration**: 18 configurable environment variables
+- **Environment Configuration**: Configurable via environment variables (see `.env.example`)
 - **TLS/HTTPS**: Optional TLS encryption with custom certificates
-- **GitHub Actions**: Automated CI/CD pipeline with multi-registry publishing
+- **GitHub Actions**: Automated CI/CD pipeline with ARM64 (`linux/arm64`) builds published to GHCR and automated deployment
 - **Keep-Alive Service**: Automatic uptime monitoring and keep-alive pings
 - **Container Health Checks**: Built-in health endpoints for orchestration
 
 ### 🎨 Frontend
-- **Vue.js Framework**: Modern SPA frontend
+- **Vue 3 SSR**: Server-rendered portfolio (Go reverse-proxying page requests to an internal Node renderer `ssr-server.mjs`) with section navigation, external writing links, and browser hydration
 - **Repository Cards**: Shows original repositories and forks in one list. Cards link to the source code, the repository homepage when provided, and the upstream repository when available for a fork. When GitHub omits a fork's language, the card uses the upstream language if available.
-- **Static Asset Serving**: Optimized CSS, JavaScript, and image delivery
+- **Static Asset Serving**: Optimized CSS, JavaScript, and image delivery from `dist/client`
 - **Sitemap & Robots.txt**: SEO optimization support
 - **CORS Support**: Cross-origin requests properly configured
 
 ### 🛠️ Developer Experience
-- **Hot Reload Support**: Development mode with rebuild capabilities
-- **Code Generation**: Enum types generated from code
+- **Frontend Build**: Vite builds browser (`dist/client`) and SSR (`dist/server`) bundles via `npm run build`
+- **Code Generation**: Enum types generated from code (`go generate ./...`)
 - **Dependency Management**: Go modules for backend, npm for frontend
 - **Database Persistence**: MongoDB volumes for data retention across restarts
-- **Validation Scripts**: Configuration validation for both Unix and Windows
+
+## Testing the UI against another backend
+
+Set `PORTFOLIO_API_BASE_URL` to the backend root. Server-rendered data and browser API requests both use that backend. Include a deployment prefix if needed, such as `https://example.com/portfolio`. The app adds `/api/...` to that root.
+
+For a backend running on your computer, run this from PowerShell with Docker Desktop:
+
+```powershell
+$env:PORTFOLIO_API_BASE_URL = 'http://host.docker.internal:8080'
+$env:PORT = '3001'
+docker compose --env-file .env.example up -d --wait
+```
+
+Open `http://localhost:3001`. Clear the setting and rerun Compose to switch back to the bundled Go API and local MongoDB. Changing the URL only requires recreating the Compose app container, or restarting the process if running Go directly.
 
 ## Axiom logs
 

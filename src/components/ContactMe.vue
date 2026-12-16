@@ -43,13 +43,13 @@
         </template>
         <template v-else-if="form_status==1">
           <h1 class="contact-me-dialog__status">
-            <i style="color:red;" class="fa fa-times-circle-o"></i>
+            <i style="color:red;" class="fa-regular fa-circle-xmark"></i>
           </h1>
           <span style="margin-bottom: 2rem;">Something's not right, please try again later or contact <a href="mailto:hello@gaurav.dev" style="color:var(--accent-color);text-decoration:none"><b>here</b></a></span>
         </template>
         <template v-else>
           <h1 class="contact-me-dialog__status">
-            <i class="fa fa-check-circle-o"></i>
+            <i class="fa-regular fa-circle-check"></i>
           </h1>
           <span style="margin-bottom: 2rem;">Your message has been sent</span>
         </template>
@@ -80,7 +80,6 @@ export default {
   },
   methods: {
     closeContactMeDialog() {
-      this.form_status = 0;
       this.name = "";
       this.email = "";
       this.body = "";
@@ -122,10 +121,9 @@ export default {
       formData.append("body", this.body);
 
       this.send_queued = true;
-      this.$http
-        .post("/api/email", formData)
-        .then(() => {
-          this.form_status = 2;
+      fetch("/api/email", { method: "POST", body: formData })
+        .then(response => {
+          this.form_status = response.ok ? 2 : 1;
         })
         .catch(() => {
           this.form_status = 1;
@@ -150,13 +148,13 @@ export default {
   justify-content: center;
   height: 100vh;
   width: 100%;
-  padding-top: 6.3rem;
+  padding-top: var(--portfolio-nav-offset);
   z-index: 2;
 }
 
 .contact-me-dialog {
   position: relative;
-  width: 100%;
+  width: calc(100% - 2rem);
   max-height: 28.5rem;
   padding: 0.5rem;
   margin: 1rem;
@@ -169,7 +167,6 @@ export default {
   box-shadow: 0px 0px 12px 12px var(--shadow-color);
   z-index: 15;
   max-width: 70rem;
-  min-width: 23rem;
 }
 
 .contact-me-dialog form {
@@ -254,19 +251,30 @@ export default {
   font-size: 7rem;
 }
 
-.grow-enter-active,
-.grow-leave-active {
-  transition: all 225ms ease-out;
+@media (max-width: 899px) {
+  .contact-me-dialog__wrapper {
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+
+  .contact-me-dialog {
+    max-height: none;
+  }
 }
 
-.grow-enter,
+.grow-enter-active,
+.grow-leave-active {
+  transition: opacity 225ms ease-out, transform 225ms ease-out;
+}
+
+.grow-enter-from,
 .grow-leave-to {
   opacity: 0;
   transform: scale(0.4);
 }
 
-.modal-leave,
-.modal-enter-to {
+.grow-enter-to,
+.grow-leave-from {
   opacity: 1;
   transform: scale(1);
 }

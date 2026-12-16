@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"log"
+	"net"
 	"net/http"
 	"strings"
 
@@ -138,6 +139,10 @@ func deleteRedirection(c *gin.Context) {
 
 func SubdomainRedirectionMiddleware(c *gin.Context) {
 	hostname := c.Request.Host
+	if host, _, err := net.SplitHostPort(hostname); err == nil {
+		hostname = host
+	}
+	hostname = strings.TrimSuffix(strings.ToLower(hostname), ".")
 	if isSubdomainRequest(hostname) {
 		code, uri := worker.GetSubdomainRedirection(hostname, c.Request.URL.RequestURI())
 		c.Redirect(code, uri)
@@ -148,8 +153,6 @@ func SubdomainRedirectionMiddleware(c *gin.Context) {
 }
 
 func isSubdomainRequest(hostname string) bool {
-	if subdomainPattern.Match([]byte(hostname)) {
-		return !strings.HasPrefix("www.", hostname)
-	}
-	return false
+	subdomain, ok := strings.CutSuffix(hostname, ".gaurav.dev")
+	return ok && subdomain != "" && subdomain != "www"
 }

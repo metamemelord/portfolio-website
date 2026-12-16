@@ -10,18 +10,19 @@ RUN go generate ./...
 RUN swag init -g server.go
 RUN go build -v -ldflags="-s -w" -o portfolio
 RUN upx -9 -k portfolio
- 
-FROM docker.io/library/node:26.15.0-alpine AS ui-builder
-ENV NODE_OPTIONS="--openssl-legacy-provider"
+
+FROM docker.io/library/node:26-alpine AS ui-builder
 WORKDIR /build
-COPY . .
+COPY package.json package-lock.json ./
 RUN npm ci
+COPY . .
 RUN npm run build
- 
-FROM docker.io/library/alpine AS pre-prod
-COPY --from=server-builder /build/portfolio /bin
-COPY --from=ui-builder /build/dist /srv/portfolio/dist
- 
-FROM scratch
-COPY --from=pre-prod / /
+RUN npm prune --omit=dev
+
+FROM docker.io/library/node:26-alpine
+WORKDIR /srv/portfolio
+COPY --from=server-builder /build/portfolio /bin/portfolio
+COPY --from=ui-builder /build/dist ./dist
+COPY --from=ui-builder /build/node_modules ./node_modules
+COPY package.json ssr-server.mjs ./
 CMD ["/bin/portfolio"]

@@ -2,7 +2,6 @@
   <div class="linkedin" id="linkedin">
     <div class="linkedin__label">
       <a
-        class="light-a"
         href="https://linkedin.gaurav.dev"
         target="blank"
         v-infocus="'float-animation saturated-linkedin'"
@@ -27,31 +26,6 @@ export default {
   components: {
     linkedinTimeline,
     linkedinLanguages
-  },
-  created() {
-    var dt = true,
-      prev = -1;
-    setInterval(() => {
-      var label;
-      const hours = new Date().getHours();
-      dt = hours > this.$store.state.day && hours < this.$store.state.night;
-      if (prev != dt) {
-        if (dt) {
-          label = document
-            .getElementById("linkedin")
-            .getElementsByTagName("a")[0];
-          label.classList.remove("dark-a");
-          label.classList.add("light-a");
-        } else {
-          label = document
-            .getElementById("linkedin")
-            .getElementsByTagName("a")[0];
-          label.classList.remove("light-a");
-          label.classList.add("dark-a");
-        }
-        prev = dt;
-      }
-    }, 1000);
   }
 };
 </script>
@@ -69,6 +43,11 @@ export default {
   width: 100%;
   display: flex;
   justify-content: center;
+}
+
+.linkedin__label a {
+  color: inherit;
+  text-decoration: none;
 }
 
 .linkedin__label h1 {
