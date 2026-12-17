@@ -52,7 +52,7 @@ export default {
 }
 
 .tech__label h1 {
-  margin: 0;
+  margin: 1rem 0 0;
   font-size: 6rem;
   transition: all 5s;
   color: inherit;

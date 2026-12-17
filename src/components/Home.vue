@@ -25,7 +25,7 @@ export default {
 <style>
 .portfolio-home {
   --home-compact-gap: 0.625rem;
-  margin: 1.5rem auto 4.6rem;
+  margin: 1rem auto 4.6rem;
   max-width: 72rem;
 }
 

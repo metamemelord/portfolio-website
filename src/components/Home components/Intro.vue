@@ -208,7 +208,7 @@ export default {
 
 .main__intro-information i {
   color: var(--accent-color);
-  font-size: 2rem;
+  font-size: 1.5rem;
   transition: 0.3s;
 }
 
